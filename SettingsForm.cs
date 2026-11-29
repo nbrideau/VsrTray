@@ -18,6 +18,8 @@ internal sealed class SettingsForm : Form
     private readonly Func<int, Task> _setVsrQuality;
     private readonly Func<bool, Task> _setHdrEnabled;
     private readonly Func<HdrLevels, Task> _setHdrLevels;
+    private readonly Func<bool, Task> _setVsrIndicator;
+    private readonly Func<bool, Task> _setHdrIndicator;
 
     private readonly Font _regular = new("Segoe UI", 9F);
     private readonly Font _bold = new("Segoe UI", 9F, FontStyle.Bold);
@@ -30,6 +32,8 @@ internal sealed class SettingsForm : Form
     private readonly Label _hdrWarning;
     private readonly SliderRow _peak, _middleGray, _contrast, _saturation;
     private readonly Label _hdrStatus;
+    private readonly FlatCheckBox _vsrIndicator = new() { Text = "Show status indicator of video", BackColor = Theme.Panel, ForeColor = Theme.Text, Margin = new Padding(0, 12, 0, 0) };
+    private readonly FlatCheckBox _hdrIndicator = new() { Text = "Show status indicator of video", BackColor = Theme.Panel, ForeColor = Theme.Text, Margin = new Padding(0, 12, 0, 0) };
 
     private VsrState? _vsr;
     private HdrState? _hdr;
@@ -39,12 +43,15 @@ internal sealed class SettingsForm : Form
     private bool _applying;
 
     public SettingsForm(Func<bool, Task> setVsrEnabled, Func<int, Task> setVsrQuality,
-        Func<bool, Task> setHdrEnabled, Func<HdrLevels, Task> setHdrLevels)
+        Func<bool, Task> setHdrEnabled, Func<HdrLevels, Task> setHdrLevels,
+        Func<bool, Task> setVsrIndicator, Func<bool, Task> setHdrIndicator)
     {
         _setVsrEnabled = setVsrEnabled;
         _setVsrQuality = setVsrQuality;
         _setHdrEnabled = setHdrEnabled;
         _setHdrLevels = setHdrLevels;
+        _setVsrIndicator = setVsrIndicator;
+        _setHdrIndicator = setHdrIndicator;
 
         SuspendLayout();
         AutoScaleDimensions = new SizeF(96F, 96F);
@@ -91,6 +98,8 @@ internal sealed class SettingsForm : Form
         _qualityName = Muted("", Theme.TextMuted, SectionWidth - 32);
         _qualityName.Margin = new Padding(0, 4, 0, 0);
         vsr.Controls.Add(_qualityName);
+        vsr.Controls.Add(_vsrIndicator);
+        _vsrIndicator.Toggled += async (_, _) => await RunAsync(hdr: false, () => _setVsrIndicator(_vsrIndicator.Checked));
         vsr.Controls.Add(Spacer(12));
         _vsrStatus = new Label { AutoSize = true, Margin = Padding.Empty };
         vsr.Controls.Add(_vsrStatus);
@@ -117,7 +126,9 @@ internal sealed class SettingsForm : Form
             hdr.Controls.Add(row.Panel);
             row.Slider.Committed += async (_, _) => await CommitHdrLevelsAsync();
         }
-        hdr.Controls.Add(Spacer(8));
+        hdr.Controls.Add(_hdrIndicator);
+        _hdrIndicator.Toggled += async (_, _) => await RunAsync(hdr: true, () => _setHdrIndicator(_hdrIndicator.Checked));
+        hdr.Controls.Add(Spacer(12));
         _hdrStatus = new Label { AutoSize = true, Margin = Padding.Empty };
         hdr.Controls.Add(_hdrStatus);
         _hdrToggle.Toggled += async (_, _) => await RunAsync(hdr: true, () => _setHdrEnabled(_hdrToggle.Checked));
@@ -183,6 +194,8 @@ internal sealed class SettingsForm : Form
         int quality = on ? _vsr!.Value : _vsrOnValue;
 
         _vsrToggle.Enabled = supported;
+        _vsrIndicator.Enabled = supported;
+        _vsrIndicator.Checked = _vsr?.Indicator == true;
         _vsrToggle.Checked = on;
         foreach (RadioButton b in _qualityButtons)
         {
@@ -208,6 +221,8 @@ internal sealed class SettingsForm : Form
         bool on = _hdr?.Enabled == true;
 
         _hdrToggle.Enabled = supported;
+        _hdrIndicator.Enabled = supported;
+        _hdrIndicator.Checked = _hdr?.Indicator == true;
         _hdrToggle.Checked = on;
 
         string? warning = _hdr?.ErrorCode switch
@@ -304,11 +319,23 @@ internal sealed class SettingsForm : Form
 
     // ---- layout helpers ----
 
-    private static TableLayoutPanel Section() => new()
+    /// <summary>
+    /// A fixed-width column. The width must come from the section, not its contents: rows docked to
+    /// fill report their current width as their preferred width, so an auto-sized column only grows.
+    /// </summary>
+    private static TableLayoutPanel Section() => FixedColumn(new TableLayoutPanel
     {
-        AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Dock = DockStyle.Fill, ColumnCount = 1,
-        BackColor = Theme.Panel, Padding = new Padding(16), MinimumSize = new Size(SectionWidth, 0),
-    };
+        AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Dock = DockStyle.Fill,
+        BackColor = Theme.Panel, Padding = new Padding(16),
+        MinimumSize = new Size(SectionWidth, 0), MaximumSize = new Size(SectionWidth, 0),
+    });
+
+    private static TableLayoutPanel FixedColumn(TableLayoutPanel panel)
+    {
+        panel.ColumnCount = 1;
+        panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        return panel;
+    }
 
     private static TableLayoutPanel Row2(Control left, Control right)
     {
@@ -367,11 +394,11 @@ internal sealed class SettingsForm : Form
 
         public FlatSlider Slider { get; } = new() { Dock = DockStyle.Fill, Height = 22, Margin = new Padding(0, 2, 0, 0), BackColor = Theme.Panel };
 
-        public TableLayoutPanel Panel { get; } = new()
+        public TableLayoutPanel Panel { get; } = FixedColumn(new TableLayoutPanel
         {
-            AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Dock = DockStyle.Fill, ColumnCount = 1,
+            AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Dock = DockStyle.Fill,
             Margin = new Padding(0, 10, 0, 0),
-        };
+        });
 
         public void Set(int value)
         {

@@ -161,6 +161,12 @@ internal sealed class TrayApp : ApplicationContext
         return ChangeAsync(api => api.SetHdrLevels(levels));
     }
 
+    private Task SetVsrIndicatorAsync(bool on) =>
+        _vsr is { Supported: true } ? ChangeAsync(api => api.SetVsrIndicator(on)) : Task.CompletedTask;
+
+    private Task SetHdrIndicatorAsync(bool on) =>
+        _hdr is { Supported: true } ? ChangeAsync(api => api.SetHdrIndicator(on)) : Task.CompletedTask;
+
     private void ToggleSettings()
     {
         // Clicking the icon while the flyout is open first deactivates (hides) it; don't reopen it then.
@@ -173,7 +179,8 @@ internal sealed class TrayApp : ApplicationContext
     {
         if (_settings == null)
         {
-            _settings = new SettingsForm(SetVsrEnabledAsync, SetVsrQualityAsync, SetHdrEnabledAsync, SetHdrLevelsAsync);
+            _settings = new SettingsForm(SetVsrEnabledAsync, SetVsrQualityAsync, SetHdrEnabledAsync, SetHdrLevelsAsync,
+                SetVsrIndicatorAsync, SetHdrIndicatorAsync);
             _settings.VisibleChanged += (_, _) =>
             {
                 if (!_settings.Visible)

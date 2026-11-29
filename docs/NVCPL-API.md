@@ -44,7 +44,7 @@ Names come from strings in `NvCpl.dll`. The mapping from name to ID is **inferre
 | `0x318` | 48 | `VIDEO_TRUE_HDR_INFO` | See below |
 | `0x319` | 4 | `VIDEO_HDR_STATUS` | Polled by the app while on the Video page; 0 while nothing was playing |
 | `0x32F` | 4 | `VIDEO_SUPER_RESOLUTION_GPU_UTIL` | 0 seen. Set by the app alongside VSR changes; not needed to toggle |
-| `0x330` | 4 | `VSR_HDR_FLAGS` | 0x100 and later 0x101 seen. Likely the "disable on game launch" / indicator bits. Not needed to toggle |
+| `0x330` | 4 | `VSR_HDR_FLAGS` | Bit flags shared by VSR and HDR. `0x100` = VSR "Show status indicator of video", `0x001` = RTX HDR "Show status indicator of video": both **observed** (2026-11-29, user ticked each checkbox off and on in the NVIDIA app while `research/probes/watch_flags.py` read the value). The web UI also sends `disableVSROnGameLaunch` and `disableHDROnGameLaunch` through the same calls; their bits are unknown. Not needed to toggle VSR or HDR |
 | `0x324`, `0x336` | 4 / 1 | unknown | Read once at app startup |
 
 ### `0x318`: RTX HDR (12 dwords)
@@ -80,6 +80,10 @@ To change the sliders, `NvCplApi.SetHdrLevels` builds the same buffer with dword
 Peak brightness uses the min and max the driver reports (dwords 9 and 8).
 
 The max (dword 8) follows the peak luminance Windows reports for the display. **Observed** on 2026-11-29: dword 8 dropped from 690 to 480, and DXGI `MaxLuminance` for the display was also 480. That matched the 480-nit Windows HDR Calibration profile then assigned to it. Peak brightness (dword 4) can't go above the max, so changing the colour profile changes the slider range in both apps.
+
+### `0x330`: status indicators
+
+RtxVideoTray reads `0x330`, sets or clears only the one indicator bit, writes it back and calls Execute. Every other bit is left as it was.
 
 ## What the NVIDIA app sends on Apply
 

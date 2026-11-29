@@ -7,7 +7,8 @@ internal sealed class NvCplException(string message) : Exception(message);
 /// <param name="Value">0 = Off, 1-4 = quality level, 5 = Auto.</param>
 /// <param name="Status">Setting 0x316. The UI's enum maps 1-4 to the quality levels, so nonzero is
 /// assumed to be the level VSR is processing video at right now (inferred).</param>
-internal sealed record VsrState(bool Supported, int Value, int Status)
+/// <param name="Indicator">"Show status indicator of video": bit 0x100 of setting 0x330.</param>
+internal sealed record VsrState(bool Supported, int Value, int Status, bool Indicator)
 {
     public bool Enabled => Value != 0;
 }
@@ -21,8 +22,9 @@ internal sealed record HdrLevels(int PeakBrightness, int MiddleGray, int Contras
 
 /// <param name="ErrorCode">Dword 2 of 0x318, read as the UI's HdrErrorCodeInfo (inferred).</param>
 /// <param name="Status">Setting 0x319; nonzero is assumed to mean RTX HDR is processing video right now.</param>
+/// <param name="Indicator">"Show status indicator of video": bit 0x001 of setting 0x330.</param>
 internal sealed record HdrState(bool Supported, bool Enabled, int ErrorCode, int Status,
-    HdrLevels Levels, int PeakMin, int PeakMax);
+    HdrLevels Levels, int PeakMin, int PeakMax, bool Indicator);
 
 /// <summary>
 /// Thin wrapper over the NVIDIA app's NvCpl.dll, using the calls the app's own
@@ -38,6 +40,9 @@ internal sealed class NvCplApi : IDisposable
     private const uint VsrValue = 0x317;         // 4 bytes: 0 off, 1-4 quality, 5 auto
     private const uint HdrInfo = 0x318;          // 48 bytes, see SetHdr
     private const uint HdrStatus = 0x319;        // 4 bytes
+    private const uint VideoFlags = 0x330;       // 4 bytes, bit flags shared by VSR and HDR
+    private const int VsrIndicatorBit = 0x100;   // observed by ticking the checkboxes in the NVIDIA app
+    private const int HdrIndicatorBit = 0x001;
     private const int BufferSize = 64;
 
     public const int VsrAuto = 5;
@@ -95,7 +100,8 @@ internal sealed class NvCplApi : IDisposable
         int[] info = Read(VsrInfo, 20);
         int value = Read(VsrValue, 4)[0];
         int status = Read(VsrStatus, 4)[0];
-        return new VsrState(info[0] != 0, value, status);
+        int flags = Read(VideoFlags, 4)[0];
+        return new VsrState(info[0] != 0, value, status, (flags & VsrIndicatorBit) != 0);
     }
 
     public void SetVsr(int value)
@@ -111,7 +117,25 @@ internal sealed class NvCplApi : IDisposable
         int[] info = Read(HdrInfo, 48);
         int status = Read(HdrStatus, 4)[0];
         var levels = new HdrLevels(info[4], info[5], info[6] - PercentOffset, info[7] - PercentOffset);
-        return new HdrState(info[0] != 0, info[1] != 0, info[2], status, levels, PeakMin: info[9], PeakMax: info[8]);
+        int flags = Read(VideoFlags, 4)[0];
+        return new HdrState(info[0] != 0, info[1] != 0, info[2], status, levels, PeakMin: info[9], PeakMax: info[8],
+            Indicator: (flags & HdrIndicatorBit) != 0);
+    }
+
+    /// <summary>"Show status indicator of video" for VSR. Changes only that bit of 0x330.</summary>
+    public void SetVsrIndicator(bool on) => SetFlag(VsrIndicatorBit, on);
+
+    /// <summary>"Show status indicator of video" for RTX HDR. Changes only that bit of 0x330.</summary>
+    public void SetHdrIndicator(bool on) => SetFlag(HdrIndicatorBit, on);
+
+    private void SetFlag(int bit, bool on)
+    {
+        int flags = Read(VideoFlags, 4)[0];
+        int next = on ? flags | bit : flags & ~bit;
+        if (next == flags)
+            return;
+        Write(VideoFlags, [next]);
+        Commit();
     }
 
     /// <summary>Turns RTX HDR on or off, keeping the current slider values.</summary>
