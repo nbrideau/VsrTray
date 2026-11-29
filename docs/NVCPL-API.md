@@ -39,7 +39,7 @@ Names come from strings in `NvCpl.dll`. The mapping from name to ID is **inferre
 | ID | Size | Name (inferred) | Layout and values |
 |---|---|---|---|
 | `0x315` | 20 | `VIDEO_SUPER_RESOLUTION_INFO` | `[0]` supported, `[1]` current value. **Observed** |
-| `0x316` | 4 | `VIDEO_SUPER_RESOLUTION_STATUS` | 0 while nothing was playing. "Nonzero = active" is **inferred** |
+| `0x316` | 4 | `VIDEO_SUPER_RESOLUTION_STATUS` | 0 while nothing was playing. The UI's `SuperResStatus` enum is Off, 1–4 and labels 1–4 like the quality levels, so "nonzero = active, at that level" is **inferred** |
 | `0x317` | 4 | `VIDEO_SUPER_RESOLUTION_VALUE` | `0` off, `1`–`4` quality, `5` auto. Set and readback **observed** |
 | `0x318` | 48 | `VIDEO_TRUE_HDR_INFO` | See below |
 | `0x319` | 4 | `VIDEO_HDR_STATUS` | Polled by the app while on the Video page; 0 while nothing was playing |
@@ -53,16 +53,33 @@ Names come from strings in `NvCpl.dll`. The mapping from name to ID is **inferre
 |---|---|---|---|
 | 0 | 1 | 0 | supported (read only) |
 | **1** | 0/1 | **0/1** | **enabled** |
-| 2, 3 | 0 | 0 | probably error code / status (from the UI's JSON field order) |
-| 4 | 690 | 684 → 690 | peak brightness (nits) |
-| 5 | 50 | 50 | middle gray |
-| 6 | 100 | 100 | contrast (the UI shows this value minus an offset) |
-| 7 | 100 | 100 | saturation (likewise) |
+| 2 | 0 | 0 | error code, read as the UI's `HdrErrorCodeInfo`: 0 success, 1 no HDR display, 2 Windows HDR off, 3 Surround on. **Inferred** (from the UI's field names, not seen nonzero) |
+| 3 | 0 | 0 | unknown, possibly the `hdrStatus` field |
+| 4 | 690 | 684 → 690 | peak brightness (nits), slider range dword 9 to dword 8 |
+| 5 | 50 | 50 | middle grey (nits), slider range 10–100 |
+| 6 | 100 | 100 | contrast: the UI shows this minus 100, slider range −100…100 |
+| 7 | 100 | 100 | saturation: likewise, −100…100 |
 | 8 | 690 | 0 | peak brightness max (read only) |
 | 9 | 400 | 0 | peak brightness min (read only) |
 | 10, 11 | 0 | 0 | unused |
 
 To toggle: read it, copy dwords 4–7 into a zeroed 48-byte buffer, set dword 1, write it, then Execute. That's what `NvCplApi.SetHdr` does, and it mirrors the app's own writes.
+
+To change the sliders, `NvCplApi.SetHdrLevels` builds the same buffer with dword 1 copied from the current value and new dwords 4–7. Peak brightness written this way is **observed** to work (2026-11-29): the user moved the slider in RtxVideoTray and the NVIDIA app showed the new value. Middle grey, contrast and saturation writes are untested, and none of these writes has been compared with a capture of the app.
+
+**Slider limits (from the UI source):** these come from `www\main.*.js` (webpack module 75831) and `www\427.*.js` (`HdrDialogComponent`) in NVIDIA app 11.0.9.585. They are **observed** in the code, not in a runtime capture.
+
+| Constant | Value | Used for |
+|---|---|---|
+| `_1` | 100 | offset: `contrast = hdrContrast − 100`, `saturation = hdrSaturation − 100`, added back on write |
+| `oE` / `Yx` | 10 / 100 | middle grey min / max |
+| `Zo` / `D6` | −100 / 100 | contrast and saturation min / max |
+| `lz` | 1 | step for every slider |
+| `IR` | 400 | the peak brightness slider is shown only when the max is above this |
+
+Peak brightness uses the min and max the driver reports (dwords 9 and 8).
+
+The max (dword 8) follows the peak luminance Windows reports for the display. **Observed** on 2026-11-29: dword 8 dropped from 690 to 480, and DXGI `MaxLuminance` for the display was also 480. That matched the 480-nit Windows HDR Calibration profile then assigned to it. Peak brightness (dword 4) can't go above the max, so changing the colour profile changes the slider range in both apps.
 
 ## What the NVIDIA app sends on Apply
 

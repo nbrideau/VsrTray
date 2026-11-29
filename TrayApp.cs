@@ -1,6 +1,5 @@
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
-using System.Reflection;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
 
@@ -28,6 +27,8 @@ internal sealed class TrayApp : ApplicationContext
     private HdrState? _hdr;
     private string? _error;
     private int _vsrOnValue = NvCplApi.VsrAuto;   // quality restored when VSR is toggled back on
+    private SettingsForm? _settings;
+    private long _settingsHiddenAt;
     private string? _iconKey;
     private IntPtr _iconHandle;
 
@@ -41,9 +42,14 @@ internal sealed class TrayApp : ApplicationContext
         _hdrItem.Click += async (_, _) => await ToggleHdrAsync();
         _startupItem.Click += (_, _) => SetStartWithWindows(!_startupItem.Checked);
 
+        var settingsItem = new ToolStripMenuItem("Settings…", null, (_, _) => ShowSettings());
+        settingsItem.Font = new Font(settingsItem.Font, FontStyle.Bold);
+
         _menu.Items.AddRange(new ToolStripItem[]
         {
             header, _vsrItem, _hdrItem, _errorItem,
+            new ToolStripSeparator(),
+            settingsItem,
             new ToolStripSeparator(),
             new ToolStripMenuItem("Refresh", null, async (_, _) => await RefreshAsync()),
             _startupItem,
@@ -57,7 +63,7 @@ internal sealed class TrayApp : ApplicationContext
         };
 
         _tray = new NotifyIcon { ContextMenuStrip = _menu, Text = "RTX Video: starting…", Visible = true };
-        _tray.MouseUp += (_, e) => { if (e.Button == MouseButtons.Left) ShowMenu(); };
+        _tray.MouseUp += (_, e) => { if (e.Button == MouseButtons.Left) ToggleSettings(); };
 
         UpdateUi();
         _pollTimer.Tick += async (_, _) => await RefreshAsync();
@@ -121,26 +127,71 @@ internal sealed class TrayApp : ApplicationContext
         await RefreshAsync();
     }
 
-    private Task ToggleVsrAsync()
+    private Task ToggleVsrAsync() => SetVsrEnabledAsync(_vsr?.Enabled != true);
+
+    private Task ToggleHdrAsync() => SetHdrEnabledAsync(_hdr?.Enabled != true);
+
+    private Task SetVsrEnabledAsync(bool enable)
     {
-        if (_vsr is not { Supported: true } vsr)
+        if (_vsr is not { Supported: true })
             return Task.CompletedTask;
-        if (vsr.Enabled)
-            _vsrOnValue = vsr.Value;
-        int value = vsr.Enabled ? 0 : _vsrOnValue;
+        int value = enable ? _vsrOnValue : 0;
         return ChangeAsync(api => api.SetVsr(value));
     }
 
-    private Task ToggleHdrAsync()
+    private Task SetVsrQualityAsync(int value)
     {
-        if (_hdr is not { Supported: true } hdr)
+        _vsrOnValue = value;
+        if (_vsr is not { Supported: true, Enabled: true })
+            return Task.CompletedTask;   // remembered for the next time VSR is turned on
+        return ChangeAsync(api => api.SetVsr(value));
+    }
+
+    private Task SetHdrEnabledAsync(bool enable)
+    {
+        if (_hdr is not { Supported: true })
             return Task.CompletedTask;
-        bool enable = !hdr.Enabled;
         return ChangeAsync(api => api.SetHdr(enable));
+    }
+
+    private Task SetHdrLevelsAsync(HdrLevels levels)
+    {
+        if (_hdr is not { Supported: true })
+            return Task.CompletedTask;
+        return ChangeAsync(api => api.SetHdrLevels(levels));
+    }
+
+    private void ToggleSettings()
+    {
+        // Clicking the icon while the flyout is open first deactivates (hides) it; don't reopen it then.
+        if (Environment.TickCount64 - _settingsHiddenAt < 300)
+            return;
+        ShowSettings();
+    }
+
+    private void ShowSettings()
+    {
+        if (_settings == null)
+        {
+            _settings = new SettingsForm(SetVsrEnabledAsync, SetVsrQualityAsync, SetHdrEnabledAsync, SetHdrLevelsAsync);
+            _settings.VisibleChanged += (_, _) =>
+            {
+                if (!_settings.Visible)
+                    _settingsHiddenAt = Environment.TickCount64;
+            };
+        }
+        _settings.ShowState(_vsr, _hdr, _error, _vsrOnValue);
+        _settings.ShowNearTray();
+        _ = RefreshAsync();
     }
 
     private void UpdateUi()
     {
+        if (_vsr is { Enabled: true } current)
+            _vsrOnValue = current.Value;
+        if (_settings is { Visible: true })
+            _settings.ShowState(_vsr, _hdr, _error, _vsrOnValue);
+
         string vsrText = _vsr switch
         {
             null => "unavailable",
@@ -203,9 +254,6 @@ internal sealed class TrayApp : ApplicationContext
         g.DrawString(letter, font, Brushes.White, area, format);
     }
 
-    private void ShowMenu() =>
-        typeof(NotifyIcon).GetMethod("ShowContextMenu", BindingFlags.Instance | BindingFlags.NonPublic)?.Invoke(_tray, null);
-
     private static bool IsStartWithWindows()
     {
         using RegistryKey? key = Registry.CurrentUser.OpenSubKey(RunKeyPath);
@@ -228,6 +276,7 @@ internal sealed class TrayApp : ApplicationContext
         _pollTimer.Stop();
         _tray.Visible = false;
         _tray.Dispose();
+        _settings?.Dispose();
         if (_apiGate.Wait(TimeSpan.FromSeconds(3)))
             _api?.Dispose();
         if (_iconHandle != IntPtr.Zero)

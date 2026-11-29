@@ -5,14 +5,24 @@ namespace RtxVideoTray;
 internal sealed class NvCplException(string message) : Exception(message);
 
 /// <param name="Value">0 = Off, 1-4 = quality level, 5 = Auto.</param>
-/// <param name="Status">Setting 0x316; nonzero is assumed to mean VSR is processing video right now.</param>
+/// <param name="Status">Setting 0x316. The UI's enum maps 1-4 to the quality levels, so nonzero is
+/// assumed to be the level VSR is processing video at right now (inferred).</param>
 internal sealed record VsrState(bool Supported, int Value, int Status)
 {
     public bool Enabled => Value != 0;
 }
 
+/// <summary>RTX HDR slider values in the units the NVIDIA app shows.</summary>
+/// <param name="PeakBrightness">Nits, between <see cref="HdrState.PeakMin"/> and <see cref="HdrState.PeakMax"/>.</param>
+/// <param name="MiddleGray">Nits, 10-100.</param>
+/// <param name="Contrast">Percent, -100 to 100 (stored +100).</param>
+/// <param name="Saturation">Percent, -100 to 100 (stored +100).</param>
+internal sealed record HdrLevels(int PeakBrightness, int MiddleGray, int Contrast, int Saturation);
+
+/// <param name="ErrorCode">Dword 2 of 0x318, read as the UI's HdrErrorCodeInfo (inferred).</param>
 /// <param name="Status">Setting 0x319; nonzero is assumed to mean RTX HDR is processing video right now.</param>
-internal sealed record HdrState(bool Supported, bool Enabled, int Status);
+internal sealed record HdrState(bool Supported, bool Enabled, int ErrorCode, int Status,
+    HdrLevels Levels, int PeakMin, int PeakMax);
 
 /// <summary>
 /// Thin wrapper over the NVIDIA app's NvCpl.dll, using the calls the app's own
@@ -31,6 +41,13 @@ internal sealed class NvCplApi : IDisposable
     private const int BufferSize = 64;
 
     public const int VsrAuto = 5;
+
+    // Slider limits and offset, from the NVIDIA app's web UI (www\main.*.js, module 75831).
+    public const int MiddleGrayMin = 10;
+    public const int MiddleGrayMax = 100;
+    public const int PercentMin = -100;
+    public const int PercentMax = 100;
+    private const int PercentOffset = 100;
 
     private delegate int InitFn(IntPtr a, IntPtr b, IntPtr buffer, IntPtr d);
     private delegate int CloseFn(IntPtr a);
@@ -93,18 +110,37 @@ internal sealed class NvCplApi : IDisposable
     {
         int[] info = Read(HdrInfo, 48);
         int status = Read(HdrStatus, 4)[0];
-        return new HdrState(info[0] != 0, info[1] != 0, status);
+        var levels = new HdrLevels(info[4], info[5], info[6] - PercentOffset, info[7] - PercentOffset);
+        return new HdrState(info[0] != 0, info[1] != 0, info[2], status, levels, PeakMin: info[9], PeakMax: info[8]);
     }
 
-    public void SetHdr(bool enabled)
+    /// <summary>Turns RTX HDR on or off, keeping the current slider values.</summary>
+    public void SetHdr(bool enabled) => WriteHdr(current => (enabled, current[4..8]));
+
+    /// <summary>Changes the RTX HDR sliders, keeping the on/off state.</summary>
+    public void SetHdrLevels(HdrLevels levels) => WriteHdr(current =>
     {
-        // Layout (12 dwords): [0] supported (read only), [1] enabled, [2] [3] zero,
+        int peakMin = current[9], peakMax = current[8];
+        int peak = peakMax > peakMin ? Math.Clamp(levels.PeakBrightness, peakMin, peakMax) : current[4];
+        return (current[1] != 0, new[]
+        {
+            peak,
+            Math.Clamp(levels.MiddleGray, MiddleGrayMin, MiddleGrayMax),
+            Math.Clamp(levels.Contrast, PercentMin, PercentMax) + PercentOffset,
+            Math.Clamp(levels.Saturation, PercentMin, PercentMax) + PercentOffset,
+        });
+    });
+
+    private void WriteHdr(Func<int[], (bool Enabled, int[] Levels)> change)
+    {
+        // Layout (12 dwords): [0] supported (read only), [1] enabled, [2] error code, [3] zero,
         // [4] peak brightness, [5] middle gray, [6] contrast, [7] saturation,
         // [8] peak max, [9] peak min (read only). The app sends [0], [2], [3], [8..11] as zero.
         int[] current = Read(HdrInfo, 48);
+        (bool enabled, int[] levels) = change(current);
         var next = new int[12];
         next[1] = enabled ? 1 : 0;
-        Array.Copy(current, 4, next, 4, 4);   // keep brightness, middle gray, contrast, saturation
+        Array.Copy(levels, 0, next, 4, 4);
         Write(HdrInfo, next);
         Commit();
     }

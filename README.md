@@ -10,11 +10,15 @@ NVIDIA doesn't publish an API for these settings. RtxVideoTray calls the same in
 
 - **Tray icon showing both states.** The left half is **V** (Super Resolution) and the right half is **H** (RTX HDR). Each half is green when on and grey when off. Both halves turn red when the NVIDIA API can't be reached.
 - **Hover tooltip** with the current state, for example `Super Resolution: On (Auto)` / `RTX HDR: Off`.
-- **Menu (right-click or left-click):**
+- **Settings window (left-click the icon):** a flyout above the tray with two panels side by side, laid out like the NVIDIA app's Video page.
+  - **Super Resolution**: on/off switch, quality level (Auto, 1 Very low, 2 Low, 3 Medium, 4 High) and status.
+  - **RTX HDR**: on/off switch, peak brightness, middle grey, contrast and saturation sliders, and status. The sliders are greyed out while RTX HDR is off, as in the NVIDIA app.
+  - Changes apply as soon as you let go of a slider or click a button. Click elsewhere or press Esc to close it.
+- **Menu (right-click):**
   - **Super Resolution**: toggles on/off. Turning it back on restores the last quality level (Auto by default).
-  - **RTX HDR**: toggles on/off. Peak brightness, middle gray, contrast and saturation are kept.
-  - **Refresh**, **Start with Windows** (per-user `HKCU\...\Run` entry, no admin needed), **Exit**.
-- **Stays in sync** with changes made in the NVIDIA app: it re-reads the state every 3 seconds and whenever the menu opens.
+  - **RTX HDR**: toggles on/off. Peak brightness, middle grey, contrast and saturation are kept.
+  - **Settings…**, **Refresh**, **Start with Windows** (per-user `HKCU\...\Run` entry, no admin needed), **Exit**.
+- **Stays in sync** with changes made in the NVIDIA app: it re-reads the state every 3 seconds and whenever the menu or settings window opens.
 
 ## Requirements
 
@@ -60,6 +64,7 @@ NvCplApiClose(0)
 | Icon is red; menu says `NvCpl.dll not found` | NVIDIA app not installed, or installed somewhere other than the default path |
 | Icon is red; `NvCplApiInit failed` | NVIDIA display service not running |
 | Menu says `not supported` | The GPU or driver doesn't offer that feature (RTX HDR also needs Windows HDR on) |
+| Peak brightness max is lower than before, in this app and the NVIDIA app | The driver takes the max from the peak luminance Windows reports for the display. Windows can change that on its own, so run the Windows HDR Calibration app again |
 | Toggles stop working after an NVIDIA app update | Setting IDs or layouts changed. Redo the capture in [docs/REVERSE-ENGINEERING.md](docs/REVERSE-ENGINEERING.md) |
 
 ## Repository layout
