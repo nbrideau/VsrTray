@@ -8,7 +8,7 @@ Observed on **NVIDIA app 11.0.9.585** on 2026-11-29. Undocumented. Each fact is 
 ## The library
 
 | | |
-|---|---|
+| --- | --- |
 | File | `C:\Program Files\NVIDIA Corporation\NVIDIA app\NvCpl\NvCpl.dll` (8.7 MB, 383 exports, x64) |
 | SHA-256 | `a7703de492d47d4e75d6f77e7350a860b927f35be719b5e78a94e4d50d236da1` |
 | Not this one | `C:\Windows\System32\nvcpl.dll` (the driver's copy) lacks the `VIDEO_SUPER_RESOLUTION_*` settings |
@@ -21,7 +21,7 @@ It loads companion files from its own folder, so add that folder to the DLL sear
 All functions return `int`, where 0 means success. Windows x64 calling convention.
 
 | Function | Arguments | Notes |
-|---|---|---|
+| --- | --- | --- |
 | `NvCplApiIsUxdServiceRunning` | `(void* out)` | Writes 1 to `out[0]` when NVIDIA's service is running. **Observed** |
 | `NvCplApiInit` | `(0, 0, void* buf, 0)` | `buf` is a ≥16-byte scratch buffer; Init zeroes `buf+8`. Called once per plugin, so likely reference-counted. **Observed** |
 | `NvCplApiGetSetting` | `(uint32 scope=1, void* target, uint32 id, void* value, uint32 size)` | **Observed** |
@@ -37,7 +37,7 @@ All functions return `int`, where 0 means success. Windows x64 calling conventio
 Names come from strings in `NvCpl.dll`. The mapping from name to ID is **inferred** from the values seen.
 
 | ID | Size | Name (inferred) | Layout and values |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `0x315` | 20 | `VIDEO_SUPER_RESOLUTION_INFO` | `[0]` supported, `[1]` current value. **Observed** |
 | `0x316` | 4 | `VIDEO_SUPER_RESOLUTION_STATUS` | 0 while nothing was playing. The UI's `SuperResStatus` enum is Off, 1–4 and labels 1–4 like the quality levels, so "nonzero = active, at that level" is **inferred** |
 | `0x317` | 4 | `VIDEO_SUPER_RESOLUTION_VALUE` | `0` off, `1`–`4` quality, `5` auto. Set and readback **observed** |
@@ -50,7 +50,7 @@ Names come from strings in `NvCpl.dll`. The mapping from name to ID is **inferre
 ### `0x318`: RTX HDR (12 dwords)
 
 | Dword | Read | Written by the app | Meaning |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | 0 | 1 | 0 | supported (read only) |
 | **1** | 0/1 | **0/1** | **enabled** |
 | 2 | 0 | 0 | error code, read as the UI's `HdrErrorCodeInfo`: 0 success, 1 no HDR display, 2 Windows HDR off, 3 Surround on. **Inferred** (from the UI's field names, not seen nonzero) |
@@ -70,7 +70,7 @@ To change the sliders, `NvCplApi.SetHdrLevels` builds the same buffer with dword
 **Slider limits (from the UI source):** these come from `www\main.*.js` (webpack module 75831) and `www\427.*.js` (`HdrDialogComponent`) in NVIDIA app 11.0.9.585. They are **observed** in the code, not in a runtime capture.
 
 | Constant | Value | Used for |
-|---|---|---|
+| --- | --- | --- |
 | `_1` | 100 | offset: `contrast = hdrContrast − 100`, `saturation = hdrSaturation − 100`, added back on write |
 | `oE` / `Yx` | 10 / 100 | middle grey min / max |
 | `Zo` / `D6` | −100 / 100 | contrast and saturation min / max |
@@ -88,7 +88,7 @@ RtxVideoTray reads `0x330`, sets or clears only the one indicator bit, writes it
 ## What the NVIDIA app sends on Apply
 
 | Feature | Sequence |
-|---|---|
+| --- | --- |
 | VSR | `Set 0x317`, `Set 0x32F`, `Set 0x330`, and about 2 s later `Execute` |
 | HDR | `Set 0x318`, `Set 0x330`, then `Execute` |
 

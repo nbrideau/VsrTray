@@ -7,7 +7,7 @@ This records how the RTX Video settings API was worked out on 2026-11-29 (NVIDIA
 ## Tools used
 
 | Tool | Used for | Notes |
-|---|---|---|
+| --- | --- | --- |
 | Plain text search (Python, `grep`) | Minified JS bundles, DLL strings | Enough for the UI layer. A regex with `.{0,250}` context on a 5 MB single-line bundle hung, so use `str.find` ([research/tools/ctx.py](../research/tools/ctx.py)) |
 | [REA](https://github.com/morluto/rea) MCP tools | PE import/export inventory (`inspect_pe_imports`, `inspect_native_exports`), `open_binary` | Decompilation needs Ghidra 12.2+ with JDK 21, which wasn't installed. It wasn't needed in the end |
 | Frida 17.28.1 (`pip install --user frida-tools`) | Runtime hooks: the decisive step | Runs unelevated: the NVIDIA app runs in the user session |
@@ -19,7 +19,7 @@ The NVIDIA app is a CEF (embedded Chromium) shell. Its UI is an Angular app in `
 
 1. Find the visible label in `www\assets\i18n\en_US.json`: `"videoSuperResolution": "Super Resolution"` gives the key `system.video.videoSuperResolution`.
 2. Find that key in the bundles. It's in `427.*.js` (the Video page and dialog) and `main.*.js` (the services):
-   ```
+   ```powershell
    python research/tools/ctx.py "www/427.<hash>.js" 900 3 "onApplyClick(){" "openVsrDialog(){"
    python research/tools/ctx.py "www/main.<hash>.js" 1200 2 "setVsrState(" "setVsrInfo(Z){" "setHdrInfo(Z){"
    ```
@@ -79,7 +79,7 @@ Raw captures from the original session are in [research/captures/](../research/c
 
 1. Run `probe.py`. If every read returns rc=0 with sensible values (VSR `[1, value, …]`, HDR with brightness ≈ 400–1000), the IDs still hold. Done.
 2. Otherwise check the setting names still exist in the new `NvCpl\nvcpl.dll`:
-   ```
+   ```powershell
    python research/tools/dllrefs.py "<path>\nvcpl.dll" "NVCPLAPI_SETTING_[A-Z_]*(HDR|VIDEO|VSR)"
    ```
 3. Repeat step 3 (attach, toggle, decode) for both features, and update the constants in `NvCplApi.cs` and [NVCPL-API.md](NVCPL-API.md).
@@ -96,6 +96,6 @@ Raw captures from the original session are in [research/captures/](../research/c
 ## Artifact identities (2026-11-29)
 
 | File | SHA-256 |
-|---|---|
+| --- | --- |
 | `CEF\plugins\Base\NvCplDisplayPlugin.dll` | `1ab74d6cff0c2a7e64afdb0f8602c6d3521041d768d935e3cef2ebab69787060` |
 | `NvCpl\NvCpl.dll` | `a7703de492d47d4e75d6f77e7350a860b927f35be719b5e78a94e4d50d236da1` |

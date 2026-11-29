@@ -46,7 +46,7 @@ Only one instance runs at a time.
 
 ## How it works
 
-```
+```c
 NvCplApiInit(0, 0, &buf64, 0)
 NvCplApiSetSetting(1, &target0, 0x317, &value, 4)       // VSR: 0 = off, 1-4 = quality, 5 = auto
 NvCplApiSetSetting(1, &target0, 0x318, &hdr48, 48)      // HDR: dword[1] = enabled, plus slider values
@@ -61,7 +61,7 @@ NvCplApiClose(0)
 ## Troubleshooting
 
 | Symptom | Likely cause |
-|---|---|
+| --- | --- |
 | Icon is red; menu and settings window say `NvCpl.dll not found` | NVIDIA app not installed, or installed somewhere other than the default path |
 | Icon is red; `NvCplApiInit failed` | NVIDIA display service not running |
 | Menu or settings window says `not supported` | The GPU or driver doesn't offer that feature (RTX HDR also needs Windows HDR on) |
@@ -71,7 +71,7 @@ NvCplApiClose(0)
 ## Repository layout
 
 | Path | Contents |
-|---|---|
+| --- | --- |
 | `Program.cs`, `TrayApp.cs` | Entry point, tray icon and menu, polling, startup entry |
 | `SettingsForm.cs` | The settings flyout |
 | `Ui/` | Dark-theme controls used by the flyout: switch, slider, checkbox, colours |

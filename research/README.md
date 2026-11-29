@@ -3,7 +3,7 @@
 Scripts and raw data from reverse engineering the RTX Video settings API. The narrative is in [../docs/REVERSE-ENGINEERING.md](../docs/REVERSE-ENGINEERING.md).
 
 | Path | What | Changes system state? |
-|---|---|---|
+| --- | --- | --- |
 | `frida/settings_hook.js` | Hooks all `NvCplApi*` exports in a running NVIDIA app; logs setting IDs and values | No (observe only) |
 | `frida/init_hook.js` | Hooks `NvCpl.dll` as soon as it loads; records the start-up sequence | No |
 | `frida/run_hook.py` | Attach a script to a PID; write JSON lines | No |
