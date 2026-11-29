@@ -19,7 +19,9 @@ There are no unit tests. The API needs real NVIDIA hardware and the NVIDIA app, 
 ## Code map
 
 - `NvCplApi.cs`: the only file that touches `NvCpl.dll`. Setting IDs are constants at the top. Not thread-safe; `TrayApp` serializes calls with `_apiGate`.
-- `TrayApp.cs`: `ApplicationContext` with the `NotifyIcon`, menu, 3 s poll timer, icon drawing and the startup Run-key entry.
+- `TrayApp.cs`: `ApplicationContext` with the `NotifyIcon`, menu, 3 s poll timer, icon drawing and the startup Run-key entry. Owns the state and the remembered VSR quality, and passes both to the settings flyout; every write goes through `ChangeAsync`.
+- `SettingsForm.cs`: the settings flyout opened by left-clicking the icon. It never calls `NvCplApi` directly; it gets callbacks from `TrayApp`. `ShowState` skips a section while the user is changing it (busy counters, `FlatSlider.IsInteracting`) so the poll doesn't undo an edit.
+- `Ui/`: owner-drawn dark-theme controls (`ToggleSwitch`, `FlatSlider`, `FlatCheckBox`) and the `Theme` palette. Sections use a fixed-width `Percent` column: rows docked to fill report their current width as preferred, so an auto-sized column only grows.
 - `Program.cs`: single-instance mutex and entry point.
 - `research/`: reverse-engineering scripts and raw captures. Not part of the build.
 
@@ -28,7 +30,7 @@ There are no unit tests. The API needs real NVIDIA hardware and the NVIDIA app, 
 - **Load the NVIDIA app's `NvCpl\NvCpl.dll`, never `System32\nvcpl.dll`.** The System32 copy lacks the RTX Video settings.
 - **Keep HDR writes non-destructive.** Read `0x318` first and carry over dwords 4–7 (the slider values).
 - **Keep "observed" and "inferred" separate in the docs.** Don't promote an inference (for example the meaning of `0x316`/`0x319`/`0x330`) without a capture or a test showing it.
-- **Ask the user before running anything that changes their settings.** `settest_vsr.py` and the toggles change live display settings; `probe.py` is safe.
+- **Ask the user before running anything that changes their settings.** `settest_vsr.py`, the menu toggles and every control in the settings flyout change live display settings; `probe.py` and `watch_flags.py` only read.
 - **Frida work:**
   - Attach to the main `NVIDIA App.exe` (the one with `NvCplDisplayPlugin.dll` loaded).
   - Run Python without `-I` (Frida lives in user site-packages).
