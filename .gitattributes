@@ -1,0 +1,7 @@
+* text=auto
+*.cs text eol=crlf
+*.csproj text eol=crlf
+*.md text
+*.py text eol=lf
+*.js text eol=lf
+*.jsonl text eol=lf

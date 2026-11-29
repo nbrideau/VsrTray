@@ -1,0 +1,14 @@
+# .NET build output
+bin/
+obj/
+*.user
+.vs/
+.vscode/
+*.swp
+
+# Python
+__pycache__/
+*.pyc
+
+# Logs written by Chromium/CEF when the NVIDIA app is launched from this folder
+debug.log

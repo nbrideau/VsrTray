@@ -1,0 +1,240 @@
+using System.Drawing.Drawing2D;
+using System.Drawing.Text;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using Microsoft.Win32;
+
+namespace RtxVideoTray;
+
+internal sealed class TrayApp : ApplicationContext
+{
+    private const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    private const string RunValueName = "RtxVideoTray";
+    private static readonly Color OnColor = Color.FromArgb(0x76, 0xB9, 0x00);
+    private static readonly Color OffColor = Color.FromArgb(0x55, 0x55, 0x55);
+    private static readonly Color ErrorColor = Color.FromArgb(0xB0, 0x30, 0x30);
+
+    private readonly NotifyIcon _tray;
+    private readonly ContextMenuStrip _menu = new();
+    private readonly ToolStripMenuItem _vsrItem = new("Super Resolution");
+    private readonly ToolStripMenuItem _hdrItem = new("RTX HDR");
+    private readonly ToolStripMenuItem _errorItem = new() { Enabled = false, Visible = false };
+    private readonly ToolStripMenuItem _startupItem = new("Start with Windows");
+    private readonly System.Windows.Forms.Timer _pollTimer = new() { Interval = 3000 };
+    private readonly SemaphoreSlim _apiGate = new(1, 1);
+
+    private NvCplApi? _api;
+    private VsrState? _vsr;
+    private HdrState? _hdr;
+    private string? _error;
+    private int _vsrOnValue = NvCplApi.VsrAuto;   // quality restored when VSR is toggled back on
+    private string? _iconKey;
+    private IntPtr _iconHandle;
+
+    public TrayApp()
+    {
+        SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
+
+        var header = new ToolStripMenuItem("RTX Video Enhancements") { Enabled = false };
+        header.Font = new Font(header.Font, FontStyle.Bold);
+        _vsrItem.Click += async (_, _) => await ToggleVsrAsync();
+        _hdrItem.Click += async (_, _) => await ToggleHdrAsync();
+        _startupItem.Click += (_, _) => SetStartWithWindows(!_startupItem.Checked);
+
+        _menu.Items.AddRange(new ToolStripItem[]
+        {
+            header, _vsrItem, _hdrItem, _errorItem,
+            new ToolStripSeparator(),
+            new ToolStripMenuItem("Refresh", null, async (_, _) => await RefreshAsync()),
+            _startupItem,
+            new ToolStripSeparator(),
+            new ToolStripMenuItem("Exit", null, (_, _) => ExitThread()),
+        });
+        _menu.Opening += async (_, _) =>
+        {
+            _startupItem.Checked = IsStartWithWindows();
+            await RefreshAsync();
+        };
+
+        _tray = new NotifyIcon { ContextMenuStrip = _menu, Text = "RTX Video: starting…", Visible = true };
+        _tray.MouseUp += (_, e) => { if (e.Button == MouseButtons.Left) ShowMenu(); };
+
+        UpdateUi();
+        _pollTimer.Tick += async (_, _) => await RefreshAsync();
+        _pollTimer.Start();
+        _ = RefreshAsync();
+    }
+
+    private async Task RefreshAsync()
+    {
+        if (!await _apiGate.WaitAsync(0))
+            return;   // a refresh or change is already running
+        try
+        {
+            (_vsr, _hdr, _error) = await Task.Run(Query);
+        }
+        finally
+        {
+            _apiGate.Release();
+        }
+        UpdateUi();
+    }
+
+    private (VsrState?, HdrState?, string?) Query()
+    {
+        try
+        {
+            NvCplApi api = _api ??= new NvCplApi(NvCplApi.DefaultPath);
+            return (api.GetVsr(), api.GetHdr(), null);
+        }
+        catch (Exception ex)
+        {
+            return (null, null, ex.Message);
+        }
+    }
+
+    private async Task ChangeAsync(Action<NvCplApi> change)
+    {
+        await _apiGate.WaitAsync();
+        string? error;
+        try
+        {
+            error = await Task.Run(() =>
+            {
+                try
+                {
+                    change(_api ??= new NvCplApi(NvCplApi.DefaultPath));
+                    return null;
+                }
+                catch (Exception ex)
+                {
+                    return ex.Message;
+                }
+            });
+        }
+        finally
+        {
+            _apiGate.Release();
+        }
+        if (error != null)
+            _tray.ShowBalloonTip(5000, "RTX Video", error, ToolTipIcon.Error);
+        await RefreshAsync();
+    }
+
+    private Task ToggleVsrAsync()
+    {
+        if (_vsr is not { Supported: true } vsr)
+            return Task.CompletedTask;
+        if (vsr.Enabled)
+            _vsrOnValue = vsr.Value;
+        int value = vsr.Enabled ? 0 : _vsrOnValue;
+        return ChangeAsync(api => api.SetVsr(value));
+    }
+
+    private Task ToggleHdrAsync()
+    {
+        if (_hdr is not { Supported: true } hdr)
+            return Task.CompletedTask;
+        bool enable = !hdr.Enabled;
+        return ChangeAsync(api => api.SetHdr(enable));
+    }
+
+    private void UpdateUi()
+    {
+        string vsrText = _vsr switch
+        {
+            null => "unavailable",
+            { Supported: false } => "not supported",
+            { Enabled: false } => "Off",
+            var v => $"On ({(v.Value == NvCplApi.VsrAuto ? "Auto" : $"Quality {v.Value}")})" + (v.Status != 0 ? " – active" : ""),
+        };
+        string hdrText = _hdr switch
+        {
+            null => "unavailable",
+            { Supported: false } => "not supported",
+            { Enabled: false } => "Off",
+            var h => "On" + (h.Status != 0 ? " – active" : ""),
+        };
+
+        _vsrItem.Text = $"Super Resolution: {vsrText}";
+        _vsrItem.Checked = _vsr?.Enabled == true;
+        _vsrItem.Enabled = _vsr?.Supported == true;
+        _hdrItem.Text = $"RTX HDR: {hdrText}";
+        _hdrItem.Checked = _hdr?.Enabled == true;
+        _hdrItem.Enabled = _hdr?.Supported == true;
+        _errorItem.Visible = _error != null;
+        _errorItem.Text = Truncate(_error ?? "", 80);
+
+        _tray.Text = Truncate($"RTX Video\nSuper Resolution: {vsrText}\nRTX HDR: {hdrText}", 127);
+        SetIcon(_vsr?.Enabled == true, _hdr?.Enabled == true, _error != null);
+    }
+
+    private void SetIcon(bool vsrOn, bool hdrOn, bool error)
+    {
+        string key = $"{vsrOn}{hdrOn}{error}";
+        if (key == _iconKey)
+            return;
+        _iconKey = key;
+
+        using var bitmap = new Bitmap(32, 32);
+        using (var g = Graphics.FromImage(bitmap))
+        {
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+            DrawHalf(g, new Rectangle(0, 0, 16, 32), "V", error ? ErrorColor : vsrOn ? OnColor : OffColor);
+            DrawHalf(g, new Rectangle(16, 0, 16, 32), "H", error ? ErrorColor : hdrOn ? OnColor : OffColor);
+        }
+
+        IntPtr handle = bitmap.GetHicon();
+        Icon? old = _tray.Icon;
+        _tray.Icon = Icon.FromHandle(handle);
+        old?.Dispose();
+        if (_iconHandle != IntPtr.Zero)
+            DestroyIcon(_iconHandle);
+        _iconHandle = handle;
+    }
+
+    private static void DrawHalf(Graphics g, Rectangle area, string letter, Color color)
+    {
+        using var brush = new SolidBrush(color);
+        g.FillRectangle(brush, Rectangle.Inflate(area, -1, -1));
+        using var font = new Font("Segoe UI", 17, FontStyle.Bold, GraphicsUnit.Pixel);
+        using var format = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+        g.DrawString(letter, font, Brushes.White, area, format);
+    }
+
+    private void ShowMenu() =>
+        typeof(NotifyIcon).GetMethod("ShowContextMenu", BindingFlags.Instance | BindingFlags.NonPublic)?.Invoke(_tray, null);
+
+    private static bool IsStartWithWindows()
+    {
+        using RegistryKey? key = Registry.CurrentUser.OpenSubKey(RunKeyPath);
+        return key?.GetValue(RunValueName) is string;
+    }
+
+    private static void SetStartWithWindows(bool enable)
+    {
+        using RegistryKey key = Registry.CurrentUser.CreateSubKey(RunKeyPath);
+        if (enable)
+            key.SetValue(RunValueName, $"\"{Environment.ProcessPath}\"");
+        else
+            key.DeleteValue(RunValueName, throwOnMissingValue: false);
+    }
+
+    private static string Truncate(string s, int max) => s.Length <= max ? s : s[..(max - 1)] + "…";
+
+    protected override void ExitThreadCore()
+    {
+        _pollTimer.Stop();
+        _tray.Visible = false;
+        _tray.Dispose();
+        if (_apiGate.Wait(TimeSpan.FromSeconds(3)))
+            _api?.Dispose();
+        if (_iconHandle != IntPtr.Zero)
+            DestroyIcon(_iconHandle);
+        base.ExitThreadCore();
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool DestroyIcon(IntPtr handle);
+}

@@ -1,0 +1,37 @@
+# CLAUDE.md
+
+Notes for AI coding sessions in this repository.
+
+## What this is
+
+A C# WinForms (.NET 9, x64) tray app that toggles NVIDIA RTX Video Super Resolution and RTX HDR. It calls undocumented exports in the NVIDIA app's `NvCpl.dll`. The API was found by reverse engineering. Treat [docs/NVCPL-API.md](docs/NVCPL-API.md) as the source of truth for IDs and layouts, and [docs/REVERSE-ENGINEERING.md](docs/REVERSE-ENGINEERING.md) for how to re-derive them.
+
+## Commands
+
+```powershell
+dotnet build -c Release                      # build
+.\bin\Release\net9.0-windows\win-x64\RtxVideoTray.exe
+python research\probes\probe.py              # read-only API check: the quickest test that the IDs still work
+```
+
+There are no unit tests. The API needs real NVIDIA hardware and the NVIDIA app, so verify by running `probe.py` and the tray app.
+
+## Code map
+
+- `NvCplApi.cs`: the only file that touches `NvCpl.dll`. Setting IDs are constants at the top. Not thread-safe; `TrayApp` serializes calls with `_apiGate`.
+- `TrayApp.cs`: `ApplicationContext` with the `NotifyIcon`, menu, 3 s poll timer, icon drawing and the startup Run-key entry.
+- `Program.cs`: single-instance mutex and entry point.
+- `research/`: reverse-engineering scripts and raw captures. Not part of the build.
+
+## Rules
+
+- **Load the NVIDIA app's `NvCpl\NvCpl.dll`, never `System32\nvcpl.dll`.** The System32 copy lacks the RTX Video settings.
+- **Keep HDR writes non-destructive.** Read `0x318` first and carry over dwords 4–7 (the slider values).
+- **Keep "observed" and "inferred" separate in the docs.** Don't promote an inference (for example the meaning of `0x316`/`0x319`/`0x330`) without a capture or a test showing it.
+- **Ask the user before running anything that changes their settings.** `settest_vsr.py` and the toggles change live display settings; `probe.py` is safe.
+- **Frida work:**
+  - Attach to the main `NVIDIA App.exe` (the one with `NvCplDisplayPlugin.dll` loaded).
+  - Run Python without `-I` (Frida lives in user site-packages).
+  - Launch spawned apps from a scratch directory, because Chromium writes `debug.log` to the working directory.
+  - The user must flip the toggles in the NVIDIA app during a capture.
+- If an NVIDIA app update breaks things, follow "Re-deriving after an NVIDIA app update" in `docs/REVERSE-ENGINEERING.md`, then update `NvCplApi.cs`, `docs/NVCPL-API.md` and `CHANGELOG.md` together.
