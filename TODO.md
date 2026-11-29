@@ -2,6 +2,12 @@
 
 ## Open questions
 
+- [ ] **VSR turns on but never engages** (2026-11-29). With VSR on, the status stays "Inactive" during playback. This happens from the NVIDIA app with RtxVideoTray not running as well, so it is probably not caused by RtxVideoTray. It was noticed after the driver update to 32.0.16.2140 (NVIDIA app 11.0.9.585, `NvCpl.dll` unchanged, RTX 4070 SUPER). VSR was never confirmed engaging on this machine before, so it may not be the update. `probe.py` reads every setting fine; RTX HDR works. Still to try:
+  - restart the browser or reboot, then play a video below the display resolution in Chrome or Edge with hardware acceleration on, watching for the indicator overlay
+  - run `research/probes/watch_flags.py` during playback to see whether `0x316` ever leaves 0
+  - reset the NVIDIA app's video settings to defaults, then turn VSR on again
+  - clean-install or roll back the driver
+- [ ] `0x32F` read 2 after the driver update, where only 0 had been seen before (UI enum: Low 0, Medium 1, High 2). Unknown whether the update or the user's own changes set it.
 - [ ] Confirm what `0x316` (VSR status) and `0x319` (HDR status) report during video playback. The "– active" label assumes nonzero means processing; the UI's enum suggests `0x316` holds the level in use (1–4).
 - [ ] Confirm dword 2 of `0x318` is the HDR error code (for example by turning Windows HDR off and running `probe.py`).
 - [ ] Test middle grey, contrast and saturation writes from the settings window (peak brightness is confirmed).
