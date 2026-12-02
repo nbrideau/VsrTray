@@ -1,10 +1,13 @@
 # RtxVideoTray
 
+> [!WARNING]
+> **This project uses undocumented, unreleased NVIDIA features. NVIDIA does not publish, document or support the functions it calls. They were found by reverse engineering the NVIDIA app, and any NVIDIA app or driver update can change or remove them without notice, which may make this app stop working or behave unpredictably.**
+>
+> **RtxVideoTray is unofficial and is not affiliated with, endorsed by or supported by NVIDIA. It is provided "as is", without warranty of any kind. You use it entirely at your own risk; the author accepts no liability for any damage to your computer, GPU, display, drivers, settings or data. See [Disclaimer](#disclaimer).**
+
 A small Windows system-tray app for NVIDIA **RTX Video Super Resolution (VSR)** and **RTX HDR**, the two settings under *System → Video → RTX Video Enhancements* in the NVIDIA app. It shows their state in the tray and lets you turn them on and off, pick the VSR quality, adjust the RTX HDR sliders and switch the on-video status indicators, without opening the NVIDIA app.
 
 NVIDIA doesn't publish an API for these settings. RtxVideoTray calls the same internal `NvCpl.dll` functions the NVIDIA app uses. Those were found by reverse engineering; see [docs/REVERSE-ENGINEERING.md](docs/REVERSE-ENGINEERING.md).
-
-> Unofficial. Not affiliated with or supported by NVIDIA. It relies on undocumented internals that an NVIDIA app update can change.
 
 ## Features
 
@@ -80,6 +83,16 @@ NvCplApiClose(0)
 | `research/` | Frida hooks, probes, helper scripts and the raw captures behind the docs |
 | `TODO.md`, `CHANGELOG.md`, `CLAUDE.md` | Open items, history, notes for AI-assisted sessions |
 
+## Disclaimer
+
+**THIS SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT.**
+
+RtxVideoTray changes live display settings by calling undocumented, unsupported functions inside NVIDIA's software. NVIDIA has not documented, released or approved these functions for use by third parties, and their behaviour may change at any time.
+
+By using this software you accept that you do so entirely at your own risk. In no event shall the author or contributors be liable for any claim, damages or other liability, including but not limited to damage to your computer, GPU, display or other hardware, corruption of drivers, settings or data, system instability, or loss of use, whether in contract, tort or otherwise, arising from or in connection with the software or its use.
+
+NVIDIA, RTX and the NVIDIA app are trademarks of NVIDIA Corporation. This project is not affiliated with, endorsed by or supported by NVIDIA.
+
 ## License
 
-BSD 3-Clause. See [LICENSE](LICENSE).
+BSD 3-Clause. See [LICENSE](LICENSE), which includes the same no-warranty and no-liability terms.
