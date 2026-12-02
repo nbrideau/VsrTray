@@ -27,4 +27,4 @@
 ## Maintenance
 
 - [ ] After each NVIDIA app update, run `research/probes/probe.py`; if anything looks wrong, follow "Re-deriving after an NVIDIA app update" in `docs/REVERSE-ENGINEERING.md`.
-- [ ] Choose a license before sharing the repo.
+- [x] Choose a license before sharing the repo: BSD 3-Clause (`LICENSE`).

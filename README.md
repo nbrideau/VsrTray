@@ -79,3 +79,7 @@ NvCplApiClose(0)
 | `docs/` | API reference and the reverse-engineering write-up |
 | `research/` | Frida hooks, probes, helper scripts and the raw captures behind the docs |
 | `TODO.md`, `CHANGELOG.md`, `CLAUDE.md` | Open items, history, notes for AI-assisted sessions |
+
+## License
+
+BSD 3-Clause. See [LICENSE](LICENSE).

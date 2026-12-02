@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Licensed under BSD 3-Clause
+
 ## 0.2.0 (2026-11-29)
 
 - Settings window: left-click the tray icon to open a flyout with Super Resolution (on/off, quality Auto/1–4, status) and RTX HDR (on/off, peak brightness, middle grey, contrast, saturation, status) side by side
