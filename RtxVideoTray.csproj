@@ -20,4 +20,10 @@
     <Copyright>Copyright (c) 2026, Neil Brideau. BSD 3-Clause License.</Copyright>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- research/ holds separate tools (research/tools/ReadmeShots has its own Main); keep it out of the app. -->
+    <Compile Remove="research/**" />
+    <None Remove="research/**" />
+  </ItemGroup>
+
 </Project>

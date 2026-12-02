@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Renders the README images in docs/images with mock states. See Shots.cs for how to run it. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PlatformTarget>x64</PlatformTarget>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <RootNamespace>RtxVideoTray</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The app's own sources, except its entry point (Shots.cs has its own Main). -->
+    <Compile Include="..\..\..\*.cs" Exclude="..\..\..\Program.cs" />
+    <Compile Include="..\..\..\Ui\*.cs" />
+  </ItemGroup>
+</Project>

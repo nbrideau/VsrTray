@@ -16,6 +16,7 @@ Scripts and raw data from reverse engineering the RTX Video settings API. The na
 | `tools/dllrefs.py` | Extract ASCII/UTF-16 strings matching a regex from a binary | No |
 | `tools/decode_capture.py` | Turn a `settings_hook.js` capture into an ID/size/value timeline | No |
 | `tools/summarize.py` | Raw dump of the non-getter records in a capture | No |
+| `tools/ReadmeShots/` | Renders the README images in `docs/images` from the real UI code with mock states: `dotnet run -c Release --project research/tools/ReadmeShots -- docs/images` from the repository root. Update its `Menu()` when the tray menu changes | No (never loads `NvCpl.dll`) |
 | `captures/*.jsonl` | Original captures: VSR toggle, HDR toggle with a brightness change, app start-up | n/a |
 
 Requirements: 64-bit Python 3.10+, and `pip install --user frida-tools` for `frida/`. Run with plain `python`, not `python -I`.
