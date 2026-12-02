@@ -9,15 +9,25 @@ A small Windows system-tray app for NVIDIA **RTX Video Super Resolution (VSR)** 
 
 NVIDIA doesn't publish an API for these settings. RtxVideoTray calls the same internal `NvCpl.dll` functions the NVIDIA app uses. Those were found by reverse engineering; see [docs/REVERSE-ENGINEERING.md](docs/REVERSE-ENGINEERING.md).
 
+<p align="center">
+  <img src="docs/images/settings.png" width="640" alt="The RtxVideoTray settings window: Super Resolution on Auto and active, RTX HDR on with its four sliders">
+</p>
+
 ## Features
 
 - **Tray icon showing both states.** The left half is **V** (Super Resolution) and the right half is **H** (RTX HDR). Each half is green when on and grey when off. Both halves turn red when the NVIDIA API can't be reached.
+
+  <img src="docs/images/icons.png" width="560" alt="Tray icon states: both on, Super Resolution only, RTX HDR only, both off, and red when the NVIDIA API is unavailable">
+
 - **Hover tooltip** with the current state, for example `Super Resolution: On (Auto)` / `RTX HDR: Off`.
 - **Settings window (left-click the icon):** a flyout above the tray with two panels side by side, laid out like the NVIDIA app's Video page.
   - **Super Resolution**: on/off switch, quality level (Auto, 1 Very low, 2 Low, 3 Medium, 4 High), "Show status indicator of video" and status.
   - **RTX HDR**: on/off switch, peak brightness, middle grey, contrast and saturation sliders, "Show status indicator of video" and status. As in the NVIDIA app, the sliders are greyed out while RTX HDR is off or the driver reports a problem (for example Windows HDR is off), and peak brightness is hidden if the display reports 400 nits or less.
   - Changes apply as soon as you click a switch, button or checkbox, or let go of a slider. Click elsewhere or press Esc to close it.
 - **Menu (right-click):**
+
+  <img src="docs/images/menu.png" width="240" alt="The tray menu">
+
   - **Super Resolution**: toggles on/off. Turning it back on restores the last quality level (Auto by default).
   - **RTX HDR**: toggles on/off. Peak brightness, middle grey, contrast and saturation are kept.
   - **Settings…**, **Refresh**, **Start with Windows** (per-user `HKCU\...\Run` entry, no admin needed).
@@ -29,6 +39,9 @@ NVIDIA doesn't publish an API for these settings. RtxVideoTray calls the same in
 - **Startup safety check.** Before it changes anything, RtxVideoTray checks the NVIDIA driver version, the NVIDIA app version and the `NvCpl.dll` build against the versions it was tested on. It also runs a read-only self-test of the settings it uses, and checks again if the driver is updated while it runs.
   - Tested NVIDIA app, but the driver or app changed since the last run: a notification says what changed, and changes stay allowed.
   - Untested NVIDIA app build: RtxVideoTray goes **read-only** and shows a warning. You can allow changes at your own risk; it asks again when the NVIDIA software changes.
+
+    <img src="docs/images/settings-readonly.png" width="480" alt="The settings window in read-only mode, with every control greyed out and a notice that this NVIDIA version is untested">
+
   - Self-test fails: RtxVideoTray stays **read-only** and explains why. Use the NVIDIA app instead until RtxVideoTray is updated.
 - **Stays in sync** with changes made in the NVIDIA app: it re-reads the state every 3 seconds and whenever the menu or settings window opens.
 
@@ -120,7 +133,7 @@ NvCplApiClose(0)
 | `Log.cs`, `Diagnostics.cs` | The log file and the "Copy diagnostics" text |
 | `Properties/PublishProfiles/` | The single-file release build |
 | `.github/` | Build and release workflows, issue templates |
-| `docs/` | API reference and the reverse-engineering write-up |
+| `docs/` | API reference, the reverse-engineering write-up, and the README images (`docs/images/`) |
 | `research/` | Frida hooks, probes, helper scripts and the raw captures behind the docs |
 | `TODO.md`, `CHANGELOG.md`, `CLAUDE.md` | Open items, history, notes for AI-assisted sessions |
 
