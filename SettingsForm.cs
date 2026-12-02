@@ -24,6 +24,7 @@ internal sealed class SettingsForm : Form
     private readonly Font _regular = new("Segoe UI", 9F);
     private readonly Font _bold = new("Segoe UI", 9F, FontStyle.Bold);
     private readonly Label _errorLabel;
+    private readonly Label _noticeLabel;
     private readonly ToggleSwitch _vsrToggle = new();
     private readonly RadioButton[] _qualityButtons;
     private readonly Label _qualityName;
@@ -38,6 +39,8 @@ internal sealed class SettingsForm : Form
     private VsrState? _vsr;
     private HdrState? _hdr;
     private string? _error;
+    private bool _readOnly = true;
+    private string? _notice;
     private int _vsrOnValue = NvCplApi.VsrAuto;
     private int _vsrBusy, _hdrBusy;
     private bool _applying;
@@ -84,6 +87,11 @@ internal sealed class SettingsForm : Form
         _errorLabel.Visible = false;
         _errorLabel.Margin = new Padding(0, 0, 0, 8);
         root.Controls.Add(_errorLabel);
+
+        _noticeLabel = Muted("", Theme.Warning, 2 * SectionWidth + 12);
+        _noticeLabel.Visible = false;
+        _noticeLabel.Margin = new Padding(0, 0, 0, 8);
+        root.Controls.Add(_noticeLabel);
 
         // Super Resolution section
         TableLayoutPanel vsr = Section();
@@ -154,9 +162,11 @@ internal sealed class SettingsForm : Form
     }
 
     /// <summary>Latest state from the poller. Controls the user is changing are left alone.</summary>
-    public void ShowState(VsrState? vsr, HdrState? hdr, string? error, int vsrOnValue)
+    /// <param name="readOnly">True while the compatibility check hasn't allowed changes: every control is disabled.</param>
+    /// <param name="notice">Why changes are disabled, shown above the sections.</param>
+    public void ShowState(VsrState? vsr, HdrState? hdr, string? error, int vsrOnValue, bool readOnly, string? notice)
     {
-        (_vsr, _hdr, _error, _vsrOnValue) = (vsr, hdr, error, vsrOnValue);
+        (_vsr, _hdr, _error, _vsrOnValue, _readOnly, _notice) = (vsr, hdr, error, vsrOnValue, readOnly, notice);
         ApplyState();
     }
 
@@ -175,6 +185,8 @@ internal sealed class SettingsForm : Form
         {
             _errorLabel.Visible = _error != null;
             _errorLabel.Text = _error ?? "";
+            _noticeLabel.Visible = _notice != null;
+            _noticeLabel.Text = _notice ?? "";
             if (_vsrBusy == 0)
                 ApplyVsr();
             if (_hdrBusy == 0 && !_peak.Slider.IsInteracting && !_middleGray.Slider.IsInteracting &&
@@ -189,7 +201,7 @@ internal sealed class SettingsForm : Form
 
     private void ApplyVsr()
     {
-        bool supported = _vsr?.Supported == true;
+        bool supported = _vsr?.Supported == true && !_readOnly;
         bool on = _vsr?.Enabled == true;
         int quality = on ? _vsr!.Value : _vsrOnValue;
 
@@ -199,7 +211,7 @@ internal sealed class SettingsForm : Form
         _vsrToggle.Checked = on;
         foreach (RadioButton b in _qualityButtons)
         {
-            b.Enabled = on;
+            b.Enabled = on && !_readOnly;
             b.Checked = (int)b.Tag! == quality;
             StyleQualityButton(b);
         }
@@ -217,7 +229,7 @@ internal sealed class SettingsForm : Form
 
     private void ApplyHdr()
     {
-        bool supported = _hdr?.Supported == true;
+        bool supported = _hdr?.Supported == true && !_readOnly;
         bool on = _hdr?.Enabled == true;
 
         _hdrToggle.Enabled = supported;
@@ -236,7 +248,7 @@ internal sealed class SettingsForm : Form
         _hdrWarning.Text = warning ?? "";
         _hdrWarning.Visible = warning != null;
 
-        bool slidersEnabled = on && _hdr!.ErrorCode == 0;
+        bool slidersEnabled = on && _hdr!.ErrorCode == 0 && !_readOnly;
         if (_hdr is { } h)
         {
             _peak.Panel.Visible = h.PeakMax > PeakSliderThreshold && h.PeakMax > h.PeakMin;

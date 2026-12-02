@@ -3,6 +3,12 @@
 ## Unreleased
 
 - Licensed under BSD 3-Clause
+- README: bold warning about the undocumented NVIDIA API, and an as-is / no-liability disclaimer
+- Startup compatibility check. Before allowing any change, RtxVideoTray reads the NVIDIA driver version, the NVIDIA app version and the `NvCpl.dll` hash, and runs a read-only self-test of the setting layouts. It repeats this if the driver changes while it runs.
+  - Tested `NvCpl.dll`, versions changed since the last run: a balloon names the change, and changes stay allowed
+  - Untested `NvCpl.dll`: read-only until the user accepts a warning (remembered per `NvCpl.dll` + driver)
+  - Self-test failure: read-only, with a dialog explaining why
+  - The menu shows a ⚠ item while on an untested or failed version; the settings window greys out its controls
 
 ## 0.2.0 (2026-11-29)
 

@@ -22,7 +22,7 @@
 
 - [ ] Global hotkeys for each toggle
 - [ ] Single-file publish profile checked into the repo
-- [ ] Startup self-check that warns when the NVIDIA app version differs from the tested 11.0.9.585
+- [x] Startup self-check that warns when the NVIDIA app version differs from the tested 11.0.9.585 (`CompatibilityCheck.cs`)
 
 ## Maintenance
 

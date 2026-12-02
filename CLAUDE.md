@@ -19,6 +19,7 @@ There are no unit tests. The API needs real NVIDIA hardware and the NVIDIA app, 
 ## Code map
 
 - `NvCplApi.cs`: the only file that touches `NvCpl.dll`. Setting IDs are constants at the top. Not thread-safe; `TrayApp` serializes calls with `_apiGate`.
+- `CompatibilityCheck.cs`: startup defence. Reads the driver version (registry), the NVIDIA app version and `NvCpl.dll` SHA-256, compares them with the tested lists at the top and with the last run (`HKCU\Software\RtxVideoTray`), and runs `NvCplApi.SelfTest` (read-only layout checks). `TrayApp` blocks all writes until it passes, or until the user accepts an untested `NvCpl.dll`. A self-test failure always blocks writes.
 - `TrayApp.cs`: `ApplicationContext` with the `NotifyIcon`, menu, 3 s poll timer, icon drawing and the startup Run-key entry. Owns the state and the remembered VSR quality, and passes both to the settings flyout; every write goes through `ChangeAsync`.
 - `SettingsForm.cs`: the settings flyout opened by left-clicking the icon. It never calls `NvCplApi` directly; it gets callbacks from `TrayApp`. `ShowState` skips a section while the user is changing it (busy counters, `FlatSlider.IsInteracting`) so the poll doesn't undo an edit.
 - `Ui/`: owner-drawn dark-theme controls (`ToggleSwitch`, `FlatSlider`, `FlatCheckBox`) and the `Theme` palette. Sections use a fixed-width `Percent` column: rows docked to fill report their current width as preferred, so an auto-sized column only grows.
@@ -36,4 +37,5 @@ There are no unit tests. The API needs real NVIDIA hardware and the NVIDIA app, 
   - Run Python without `-I` (Frida lives in user site-packages).
   - Launch spawned apps from a scratch directory, because Chromium writes `debug.log` to the working directory.
   - The user must flip the toggles in the NVIDIA app during a capture.
-- If an NVIDIA app update breaks things, follow "Re-deriving after an NVIDIA app update" in `docs/REVERSE-ENGINEERING.md`, then update `NvCplApi.cs`, `docs/NVCPL-API.md` and `CHANGELOG.md` together.
+- If an NVIDIA app update breaks things, follow "Re-deriving after an NVIDIA app update" in `docs/REVERSE-ENGINEERING.md`, then update `NvCplApi.cs`, `docs/NVCPL-API.md` and `CHANGELOG.md` together. Add a new build's `NvCpl.dll` hash to `CompatibilityCheck.TestedNvCplHashes` only after its IDs have been checked on hardware.
+- `SelfTest` checks only **observed** facts. Don't add a check based on an inferred meaning: a false failure locks the user out of changes.

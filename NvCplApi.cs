@@ -122,6 +122,61 @@ internal sealed class NvCplApi : IDisposable
             Indicator: (flags & HdrIndicatorBit) != 0);
     }
 
+    /// <summary>
+    /// Read-only check that every setting RtxVideoTray writes still reads back in the layout recorded in
+    /// docs/NVCPL-API.md. Only observed facts are checked, not inferred meanings. Returns the problems found;
+    /// an empty list means the layouts look right. Throws if the API can't be initialized at all.
+    /// </summary>
+    public IReadOnlyList<string> SelfTest()
+    {
+        EnsureInitialized();
+        var problems = new List<string>();
+        int[]? TryRead(uint id, int size)
+        {
+            try { return Read(id, size); }
+            catch (NvCplException ex) { problems.Add(ex.Message); return null; }
+        }
+
+        int[]? vsrInfo = TryRead(VsrInfo, 20);
+        int[]? vsrValue = TryRead(VsrValue, 4);
+        TryRead(VsrStatus, 4);
+        int[]? hdr = TryRead(HdrInfo, 48);
+        TryRead(HdrStatus, 4);
+        TryRead(VideoFlags, 4);
+
+        if (vsrInfo != null)
+        {
+            if (vsrInfo[0] is not (0 or 1))
+                problems.Add($"0x{VsrInfo:x} 'supported' is {vsrInfo[0]}, expected 0 or 1.");
+            if (vsrInfo[1] is < 0 or > VsrAuto)
+                problems.Add($"0x{VsrInfo:x} value is {vsrInfo[1]}, expected 0-{VsrAuto}.");
+        }
+        if (vsrValue != null)
+        {
+            if (vsrValue[0] is < 0 or > VsrAuto)
+                problems.Add($"0x{VsrValue:x} is {vsrValue[0]}, expected 0-{VsrAuto}.");
+            else if (vsrInfo is [1, var infoValue, ..] && infoValue != vsrValue[0])
+                problems.Add($"0x{VsrInfo:x} and 0x{VsrValue:x} disagree on the VSR value ({infoValue} vs {vsrValue[0]}).");
+        }
+        if (hdr != null)
+        {
+            if (hdr[0] is not (0 or 1))
+                problems.Add($"0x{HdrInfo:x} 'supported' is {hdr[0]}, expected 0 or 1.");
+            if (hdr[1] is not (0 or 1))
+                problems.Add($"0x{HdrInfo:x} 'enabled' is {hdr[1]}, expected 0 or 1.");
+            if (hdr[0] == 1)
+            {
+                if (hdr[5] is < MiddleGrayMin or > MiddleGrayMax)
+                    problems.Add($"0x{HdrInfo:x} middle grey is {hdr[5]}, expected {MiddleGrayMin}-{MiddleGrayMax}.");
+                if (hdr[6] is < 0 or > 2 * PercentOffset || hdr[7] is < 0 or > 2 * PercentOffset)
+                    problems.Add($"0x{HdrInfo:x} contrast/saturation are {hdr[6]}/{hdr[7]}, expected 0-{2 * PercentOffset}.");
+                if (hdr[9] > hdr[8])
+                    problems.Add($"0x{HdrInfo:x} peak brightness min {hdr[9]} is above its max {hdr[8]}.");
+            }
+        }
+        return problems;
+    }
+
     /// <summary>"Show status indicator of video" for VSR. Changes only that bit of 0x330.</summary>
     public void SetVsrIndicator(bool on) => SetFlag(VsrIndicatorBit, on);
 

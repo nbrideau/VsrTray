@@ -21,6 +21,10 @@ NVIDIA doesn't publish an API for these settings. RtxVideoTray calls the same in
   - **Super Resolution**: toggles on/off. Turning it back on restores the last quality level (Auto by default).
   - **RTX HDR**: toggles on/off. Peak brightness, middle grey, contrast and saturation are kept.
   - **Settings…**, **Refresh**, **Start with Windows** (per-user `HKCU\...\Run` entry, no admin needed), **Exit**.
+- **Startup safety check.** Before it changes anything, RtxVideoTray checks the NVIDIA driver version, the NVIDIA app version and the `NvCpl.dll` build against the versions it was tested on. It also runs a read-only self-test of the settings it uses, and checks again if the driver is updated while it runs.
+  - Tested NVIDIA app, but the driver or app changed since the last run: a notification says what changed, and changes stay allowed.
+  - Untested NVIDIA app build: RtxVideoTray goes **read-only** and shows a warning. You can allow changes at your own risk; it asks again when the NVIDIA software changes.
+  - Self-test fails: RtxVideoTray stays **read-only** and explains why. Use the NVIDIA app instead until RtxVideoTray is updated.
 - **Stays in sync** with changes made in the NVIDIA app: it re-reads the state every 3 seconds and whenever the menu or settings window opens.
 
 ## Requirements
@@ -69,6 +73,8 @@ NvCplApiClose(0)
 | Icon is red; `NvCplApiInit failed` | NVIDIA display service not running |
 | Menu or settings window says `not supported` | The GPU or driver doesn't offer that feature (RTX HDR also needs Windows HDR on) |
 | Peak brightness max is lower than before, in this app and the NVIDIA app | The driver takes the max from the peak luminance Windows reports for the display. Windows can change that on its own, so run the Windows HDR Calibration app again |
+| Switches greyed out; menu shows "⚠ Changes disabled: untested NVIDIA version" | The NVIDIA app was updated to a build RtxVideoTray hasn't been tested on. Click that menu item to review the versions and allow changes at your own risk |
+| Menu shows "⚠ Changes disabled: compatibility check failed" | The settings no longer read back the way RtxVideoTray expects, so it won't write to them. Use the NVIDIA app and check for an RtxVideoTray update |
 | Settings stop working after an NVIDIA app update | Setting IDs or layouts changed. Redo the capture in [docs/REVERSE-ENGINEERING.md](docs/REVERSE-ENGINEERING.md) |
 
 ## Repository layout
@@ -79,6 +85,7 @@ NvCplApiClose(0)
 | `SettingsForm.cs` | The settings flyout |
 | `Ui/` | Dark-theme controls used by the flyout: switch, slider, checkbox, colours |
 | `NvCplApi.cs` | P/Invoke wrapper over `NvCpl.dll` |
+| `CompatibilityCheck.cs` | Startup check of driver / NVIDIA app versions and the read-only self-test |
 | `docs/` | API reference and the reverse-engineering write-up |
 | `research/` | Frida hooks, probes, helper scripts and the raw captures behind the docs |
 | `TODO.md`, `CHANGELOG.md`, `CLAUDE.md` | Open items, history, notes for AI-assisted sessions |

@@ -77,12 +77,12 @@ Raw captures from the original session are in [research/captures/](../research/c
 
 ## Re-deriving after an NVIDIA app update
 
-1. Run `probe.py`. If every read returns rc=0 with sensible values (VSR `[1, value, …]`, HDR with brightness ≈ 400–1000), the IDs still hold. Done.
+1. Run `probe.py`. If every read returns rc=0 with sensible values (VSR `[1, value, …]`, HDR with brightness ≈ 400–1000), the IDs still hold. Test a toggle in the tray app, then add the new `NvCpl.dll` SHA-256 to `TestedNvCplHashes` (and the driver to `TestedDrivers`) in `CompatibilityCheck.cs`. Until then the app runs read-only and asks the user before allowing changes.
 2. Otherwise check the setting names still exist in the new `NvCpl\nvcpl.dll`:
    ```powershell
    python research/tools/dllrefs.py "<path>\nvcpl.dll" "NVCPLAPI_SETTING_[A-Z_]*(HDR|VIDEO|VSR)"
    ```
-3. Repeat step 3 (attach, toggle, decode) for both features, and update the constants in `NvCplApi.cs` and [NVCPL-API.md](NVCPL-API.md).
+3. Repeat step 3 (attach, toggle, decode) for both features, and update the constants in `NvCplApi.cs` and [NVCPL-API.md](NVCPL-API.md). If a layout changed, update `NvCplApi.SelfTest` too, then add the hash as in step 1.
 4. If `NvCplApiSetSetting` no longer appears when you toggle, the plugin's route changed. Go back to steps 1–2 starting from the plugin's strings.
 
 ## Pitfalls hit along the way
