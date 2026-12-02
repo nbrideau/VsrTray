@@ -1,12 +1,13 @@
 using System.Runtime.InteropServices;
+using Microsoft.Win32;
 
 namespace RtxVideoTray;
 
 internal sealed class NvCplException(string message) : Exception(message);
 
 /// <param name="Value">0 = Off, 1-4 = quality level, 5 = Auto.</param>
-/// <param name="Status">Setting 0x316. The UI's enum maps 1-4 to the quality levels, so nonzero is
-/// assumed to be the level VSR is processing video at right now (inferred).</param>
+/// <param name="Status">Setting 0x316. Observed nonzero (4) while VSR was processing video and 0 otherwise.
+/// The UI's enum maps 1-4 to the quality levels, so the value being the level in use is inferred.</param>
 /// <param name="Indicator">"Show status indicator of video": bit 0x100 of setting 0x330.</param>
 internal sealed record VsrState(bool Supported, int Value, int Status, bool Indicator)
 {
@@ -25,6 +26,13 @@ internal sealed record HdrLevels(int PeakBrightness, int MiddleGray, int Contras
 /// <param name="Indicator">"Show status indicator of video": bit 0x001 of setting 0x330.</param>
 internal sealed record HdrState(bool Supported, bool Enabled, int ErrorCode, int Status,
     HdrLevels Levels, int PeakMin, int PeakMax, bool Indicator);
+
+/// <summary>The values RtxVideoTray can change, as they were before it first changed any of them.</summary>
+internal sealed record SettingsSnapshot(bool VsrSupported, int VsrValue, bool VsrIndicator,
+    bool HdrSupported, bool HdrEnabled, HdrLevels HdrLevels, bool HdrIndicator);
+
+/// <summary>One setting read raw for the diagnostics text.</summary>
+internal sealed record RawSetting(uint Id, int Size, int ReturnCode, int[] Dwords);
 
 /// <summary>
 /// Thin wrapper over the NVIDIA app's NvCpl.dll, using the calls the app's own
@@ -74,9 +82,37 @@ internal sealed class NvCplApi : IDisposable
     private bool _initialized;
     private bool _disposed;
 
+    // Every setting probe.py reads, with its size, for the diagnostics text.
+    private static readonly (uint Id, int Size)[] KnownSettings =
+        [(VsrInfo, 20), (VsrStatus, 4), (VsrValue, 4), (HdrInfo, 48), (HdrStatus, 4), (0x32F, 4), (VideoFlags, 4)];
+
+    private const string NvAppKey = @"SOFTWARE\NVIDIA Corporation\Global\NvApp";
+
     public static string DefaultPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
         "NVIDIA Corporation", "NVIDIA app", "NvCpl", "NvCpl.dll");
+
+    /// <summary>
+    /// NvCpl.dll of the installed NVIDIA app. The app records its exe as FullPath under
+    /// HKLM\SOFTWARE\NVIDIA Corporation\Global\NvApp (for example ...\NVIDIA App\CEF\NVIDIA App.exe);
+    /// NvCpl\NvCpl.dll sits next to the CEF folder. Falls back to <see cref="DefaultPath"/>.
+    /// </summary>
+    public static string ResolvePath()
+    {
+        try
+        {
+            using RegistryKey? key = Registry.LocalMachine.OpenSubKey(NvAppKey);
+            if (key?.GetValue("FullPath") is string exe && Path.GetDirectoryName(Path.GetDirectoryName(exe)) is { } root)
+            {
+                string candidate = Path.Combine(root, "NvCpl", "NvCpl.dll");
+                if (File.Exists(candidate))
+                    return candidate;
+            }
+        }
+        catch (System.Security.SecurityException) { }
+        catch (ArgumentException) { }   // a malformed FullPath
+        return DefaultPath;
+    }
 
     public NvCplApi(string dllPath)
     {
@@ -84,6 +120,7 @@ internal sealed class NvCplApi : IDisposable
             throw new NvCplException($"NvCpl.dll not found at {dllPath}. Is the NVIDIA app installed?");
 
         // NvCpl.dll loads companions from its own folder.
+        Log.Info($"Loading {dllPath}");
         SetDllDirectory(Path.GetDirectoryName(dllPath));
         try { _library = NativeLibrary.Load(dllPath); }
         finally { SetDllDirectory(null); }
@@ -210,6 +247,53 @@ internal sealed class NvCplApi : IDisposable
         });
     });
 
+    /// <summary>Reads the values <see cref="Restore"/> puts back.</summary>
+    public SettingsSnapshot Snapshot()
+    {
+        VsrState vsr = GetVsr();
+        HdrState hdr = GetHdr();
+        return new SettingsSnapshot(vsr.Supported, vsr.Value, vsr.Indicator,
+            hdr.Supported, hdr.Enabled, hdr.Levels, hdr.Indicator);
+    }
+
+    /// <summary>
+    /// Writes back a snapshot, through the same calls the menu and settings window use. A feature that isn't
+    /// supported now, or wasn't when the snapshot was taken, is skipped. Other bits of 0x330 are left as they are.
+    /// </summary>
+    public void Restore(SettingsSnapshot s)
+    {
+        Log.Info($"Restoring {s}");
+        if (s.VsrSupported && GetVsr().Supported)
+        {
+            SetVsr(s.VsrValue);
+            SetVsrIndicator(s.VsrIndicator);
+        }
+        if (s.HdrSupported && GetHdr().Supported)
+        {
+            SetHdrLevels(s.HdrLevels);
+            SetHdr(s.HdrEnabled);
+            SetHdrIndicator(s.HdrIndicator);
+        }
+    }
+
+    /// <summary>Every known setting, read raw, for the diagnostics text. Never throws for a failed read.</summary>
+    public IReadOnlyList<RawSetting> ReadAllRaw()
+    {
+        EnsureInitialized();
+        var result = new List<RawSetting>();
+        foreach ((uint id, int size) in KnownSettings)
+        {
+            Zero(_target);
+            Zero(_buffer);
+            int rc = _getSetting(SystemScope, _target, id, _buffer, (uint)size);
+            var dwords = new int[size / 4];
+            if (rc == 0)
+                Marshal.Copy(_buffer, dwords, 0, dwords.Length);
+            result.Add(new RawSetting(id, size, rc, rc == 0 ? dwords : []));
+        }
+        return result;
+    }
+
     private void WriteHdr(Func<int[], (bool Enabled, int[] Levels)> change)
     {
         // Layout (12 dwords): [0] supported (read only), [1] enabled, [2] error code, [3] zero,
@@ -237,15 +321,25 @@ internal sealed class NvCplApi : IDisposable
 
     private void Write(uint settingId, int[] dwords)
     {
-        EnsureInitialized();
+        // Logged before the call, so the log shows the write even if NvCpl.dll crashes during it.
+        int[] before = Read(settingId, dwords.Length * 4);
+        Log.Info($"Set 0x{settingId:x}: [{string.Join(", ", before)}] -> [{string.Join(", ", dwords)}]");
         Zero(_target);
         Zero(_buffer);
         Marshal.Copy(dwords, 0, _buffer, dwords.Length);
-        Check(_setSetting(SystemScope, _target, settingId, _buffer, (uint)(dwords.Length * 4)), "writing", settingId);
+        int rc = _setSetting(SystemScope, _target, settingId, _buffer, (uint)(dwords.Length * 4));
+        Log.Info($"Set 0x{settingId:x} rc={rc}");
+        Check(rc, "writing", settingId);
     }
 
     // Same call the NVIDIA app makes when you click Apply.
-    private void Commit() => Check(_execute(0x10000, 0, 0xFFFFFFFF, 0x181), "applying", 0);
+    private void Commit()
+    {
+        Log.Info("Execute");
+        int rc = _execute(0x10000, 0, 0xFFFFFFFF, 0x181);
+        Log.Info($"Execute rc={rc}");
+        Check(rc, "applying", 0);
+    }
 
     private void EnsureInitialized()
     {
@@ -253,7 +347,9 @@ internal sealed class NvCplApi : IDisposable
         if (_initialized)
             return;
         Zero(_initBuffer);
+        Log.Info("NvCplApiInit");
         int rc = _init(IntPtr.Zero, IntPtr.Zero, _initBuffer, IntPtr.Zero);
+        Log.Info($"NvCplApiInit rc={rc}");
         if (rc != 0)
             throw new NvCplException($"NvCplApiInit failed (error {rc}). Is the NVIDIA display service running?");
         _initialized = true;
@@ -266,6 +362,7 @@ internal sealed class NvCplApi : IDisposable
         // Re-initialize on the next call, in case the driver or service restarted.
         Reset();
         string what = settingId == 0 ? "changes" : $"setting 0x{settingId:x}";
+        Log.Warn($"NvCpl error {rc} while {action} {what}");
         throw new NvCplException($"NvCpl error {rc} while {action} {what}.");
     }
 
@@ -273,6 +370,7 @@ internal sealed class NvCplApi : IDisposable
     {
         if (!_initialized)
             return;
+        Log.Info("NvCplApiClose");
         _close(IntPtr.Zero);
         _initialized = false;
     }

@@ -38,8 +38,8 @@ Names come from strings in `NvCpl.dll`. The mapping from name to ID is **inferre
 
 | ID | Size | Name (inferred) | Layout and values |
 | --- | --- | --- | --- |
-| `0x315` | 20 | `VIDEO_SUPER_RESOLUTION_INFO` | `[0]` supported, `[1]` current value. **Observed** |
-| `0x316` | 4 | `VIDEO_SUPER_RESOLUTION_STATUS` | 0 while nothing was playing. The UI's `SuperResStatus` enum is Off, 1–4 and labels 1–4 like the quality levels, so "nonzero = active, at that level" is **inferred** |
+| `0x315` | 20 | `VIDEO_SUPER_RESOLUTION_INFO` | `[0]` supported, `[1]` current value. **Observed**. `[2]` read 4 while VSR was processing video and 0 otherwise, the same as `0x316` (**observed** 2026-12-02); that it is a copy of the status is **inferred** |
+| `0x316` | 4 | `VIDEO_SUPER_RESOLUTION_STATUS` | 0 while nothing was playing, and 0 during a 144p video VSR did not process. **4 while VSR on Auto processed a 720p video** full screen on a 3840×2160 display (indicator shown, GPU load up). **Observed** 2026-12-02. The UI's `SuperResStatus` enum is Off, 1–4 and labels 1–4 like the quality levels, so "the value is the quality level in use" is **inferred** |
 | `0x317` | 4 | `VIDEO_SUPER_RESOLUTION_VALUE` | `0` off, `1`–`4` quality, `5` auto. Set and readback **observed** |
 | `0x318` | 48 | `VIDEO_TRUE_HDR_INFO` | See below |
 | `0x319` | 4 | `VIDEO_HDR_STATUS` | Polled by the app while on the Video page; 0 while nothing was playing |

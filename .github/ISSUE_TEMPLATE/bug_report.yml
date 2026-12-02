@@ -1,0 +1,40 @@
+name: Bug report
+description: RtxVideoTray does something wrong, shows an error or crashes.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. RtxVideoTray uses undocumented NVIDIA functions, so the exact versions matter.
+        Right-click the tray icon, choose **Copy diagnostics**, and paste the result below.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: From the tray menu, "Copy diagnostics". If the app won't start, attach %LOCALAPPDATA%\RtxVideoTray\RtxVideoTray.log instead.
+      render: text
+    validations:
+      required: true
+  - type: dropdown
+    id: nvidia-app
+    attributes:
+      label: Does the NVIDIA app do the same?
+      description: Try the same setting in the NVIDIA app (System → Video). This tells an RtxVideoTray bug from a driver one.
+      options:
+        - NVIDIA app works, RtxVideoTray doesn't
+        - Both have the problem
+        - Didn't try
+    validations:
+      required: true
+  - type: textarea
+    id: video
+    attributes:
+      label: For "VSR or RTX HDR doesn't engage"
+      description: Browser and version, the video's resolution (VSR needs 360p to 1440p input), full screen or windowed, and the display's resolution.

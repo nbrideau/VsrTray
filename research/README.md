@@ -10,6 +10,8 @@ Scripts and raw data from reverse engineering the RTX Video settings API. The na
 | `frida/spawn_hook.py` | Launch an exe under Frida with a script | Launches the app |
 | `probes/probe.py` | Read every known RTX Video setting through `NvCpl.dll` | No |
 | `probes/settest_vsr.py` | Set VSR On (Auto), read back, then Off | **Yes**: leaves VSR Off |
+| `probes/write_test.py` | Causal test: makes every write RtxVideoTray can make, one at a time, and checks VSR still engages during a playing video. Needs `--yes` | **Yes**: restores the starting values at the end |
+| `probes/watch_flags.py` | Prints the known 4-byte settings whenever one changes | No |
 | `tools/ctx.py` | Print context around literal matches in huge single-line files | No |
 | `tools/dllrefs.py` | Extract ASCII/UTF-16 strings matching a regex from a binary | No |
 | `tools/decode_capture.py` | Turn a `settings_hook.js` capture into an ID/size/value timeline | No |

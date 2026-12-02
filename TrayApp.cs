@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
 using System.Runtime.InteropServices;
@@ -9,6 +10,7 @@ internal sealed class TrayApp : ApplicationContext
 {
     private const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string RunValueName = "RtxVideoTray";
+    private const string ReleasesUrl = "https://github.com/nbrideau/RtxVideoTray/releases";
     private static readonly Color OnColor = Color.FromArgb(0x76, 0xB9, 0x00);
     private static readonly Color OffColor = Color.FromArgb(0x55, 0x55, 0x55);
     private static readonly Color ErrorColor = Color.FromArgb(0xB0, 0x30, 0x30);
@@ -20,8 +22,10 @@ internal sealed class TrayApp : ApplicationContext
     private readonly ToolStripMenuItem _errorItem = new() { Enabled = false, Visible = false };
     private readonly ToolStripMenuItem _compatItem = new() { Visible = false };
     private readonly ToolStripMenuItem _startupItem = new("Start with Windows");
+    private readonly ToolStripMenuItem _restoreItem = new("Restore original settings…");
     private readonly System.Windows.Forms.Timer _pollTimer = new() { Interval = 3000 };
     private readonly SemaphoreSlim _apiGate = new(1, 1);
+    private readonly string _dllPath = NvCplApi.ResolvePath();
 
     private NvCplApi? _api;
     private VsrState? _vsr;
@@ -46,6 +50,7 @@ internal sealed class TrayApp : ApplicationContext
         _hdrItem.Click += async (_, _) => await ToggleHdrAsync();
         _startupItem.Click += (_, _) => SetStartWithWindows(!_startupItem.Checked);
         _compatItem.Click += (_, _) => ShowCompatDialog();
+        _restoreItem.Click += async (_, _) => await RestoreAsync();
 
         var settingsItem = new ToolStripMenuItem("Settings…", null, (_, _) => ShowSettings());
         settingsItem.Font = new Font(settingsItem.Font, FontStyle.Bold);
@@ -59,11 +64,16 @@ internal sealed class TrayApp : ApplicationContext
             new ToolStripMenuItem("Refresh", null, async (_, _) => await RefreshAsync()),
             _startupItem,
             new ToolStripSeparator(),
+            _restoreItem,
+            new ToolStripMenuItem("Copy diagnostics", null, async (_, _) => await CopyDiagnosticsAsync()),
+            new ToolStripMenuItem("Check for updates", null, (_, _) => OpenReleasesPage()),
+            new ToolStripSeparator(),
             new ToolStripMenuItem("Exit", null, (_, _) => ExitThread()),
         });
         _menu.Opening += async (_, _) =>
         {
             _startupItem.Checked = IsStartWithWindows();
+            _restoreItem.Enabled = _writesAllowed && SettingsBackup.Exists;
             await RefreshAsync();
         };
 
@@ -81,6 +91,7 @@ internal sealed class TrayApp : ApplicationContext
         if (!await _apiGate.WaitAsync(0))
             return;   // a refresh or change is already running
         CompatReport? report;
+        string? previousError = _error;
         try
         {
             (_vsr, _hdr, _error, report) = await Task.Run(Query);
@@ -88,6 +99,13 @@ internal sealed class TrayApp : ApplicationContext
         finally
         {
             _apiGate.Release();
+        }
+        if (_error != previousError)
+        {
+            if (_error != null)
+                Log.Warn($"Reading the settings failed: {_error}");
+            else if (previousError != null)
+                Log.Info("Reading the settings works again");
         }
         if (report != null)
             OnCompatChecked(report);
@@ -99,10 +117,10 @@ internal sealed class TrayApp : ApplicationContext
         CompatReport? report = null;
         try
         {
-            NvCplApi api = _api ??= new NvCplApi(NvCplApi.DefaultPath);
+            NvCplApi api = _api ??= new NvCplApi(_dllPath);
             // At startup, and again if the driver is updated while the app runs.
             if (_compat == null || CompatibilityCheck.ReadDriver().Driver != _compat.Current.Driver)
-                report = CompatibilityCheck.Run(api, NvCplApi.DefaultPath);
+                report = CompatibilityCheck.Run(api, _dllPath);
             return (api.GetVsr(), api.GetHdr(), null, report);
         }
         catch (Exception ex)
@@ -114,6 +132,9 @@ internal sealed class TrayApp : ApplicationContext
     private void OnCompatChecked(CompatReport report)
     {
         _compat = report;
+        Log.Info($"Compatibility: {report.Level}; driver {report.Current.Driver}, GPU {report.Current.Gpu}, " +
+            $"NVIDIA app {report.Current.App}, NvCpl.dll {report.Current.NvCplHash}" +
+            string.Concat(report.Notes.Select(n => " | " + n)) + string.Concat(report.Problems.Select(p => " | self-test: " + p)));
         bool accepted = report.Level == CompatLevel.Untested && CompatibilityCheck.IsAccepted(report.Current);
         _writesAllowed = report.Level is CompatLevel.Tested or CompatLevel.Changed || accepted;
         UpdateUi();
@@ -168,6 +189,7 @@ internal sealed class TrayApp : ApplicationContext
                 "RtxVideoTray: untested NVIDIA version", MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
                 MessageBoxDefaultButton.Button2);
             _writesAllowed = answer == DialogResult.Yes;
+            Log.Info($"User {(_writesAllowed ? "allowed" : "did not allow")} changes on the untested NVIDIA version");
             CompatibilityCheck.SetAccepted(_writesAllowed ? report.Current : null);
             UpdateUi();
         }
@@ -202,11 +224,17 @@ internal sealed class TrayApp : ApplicationContext
             {
                 try
                 {
-                    change(_api ??= new NvCplApi(NvCplApi.DefaultPath));
+                    NvCplApi api = _api ??= new NvCplApi(_dllPath);
+                    // Before the first change RtxVideoTray ever makes, keep the user's own settings for
+                    // "Restore original settings". If that fails, nothing is written.
+                    if (!SettingsBackup.Exists)
+                        SettingsBackup.SaveIfMissing(api.Snapshot());
+                    change(api);
                     return null;
                 }
                 catch (Exception ex)
                 {
+                    Log.Error("A change failed", ex);
                     return ex.Message;
                 }
             });
@@ -219,6 +247,50 @@ internal sealed class TrayApp : ApplicationContext
             _tray.ShowBalloonTip(5000, "RTX Video", error, ToolTipIcon.Error);
         await RefreshAsync();
     }
+
+    private async Task RestoreAsync()
+    {
+        if (SettingsBackup.Load() is not var (snapshot, savedAt))
+            return;
+        using var owner = new Form { TopMost = true, ShowInTaskbar = false, StartPosition = FormStartPosition.CenterScreen };
+        DialogResult answer = MessageBox.Show(owner,
+            $"Put these settings back, as they were before RtxVideoTray first changed anything ({savedAt})?\n\n" +
+            SettingsBackup.Describe(snapshot) + "\n\n" +
+            "Peak brightness is limited to what the display supports now.",
+            "RtxVideoTray: restore original settings", MessageBoxButtons.YesNo, MessageBoxIcon.Question,
+            MessageBoxDefaultButton.Button2);
+        if (answer != DialogResult.Yes)
+            return;
+        Log.Info("User asked to restore the original settings");
+        await ChangeAsync(api => api.Restore(snapshot));
+    }
+
+    private async Task CopyDiagnosticsAsync()
+    {
+        await _apiGate.WaitAsync();
+        string text;
+        try
+        {
+            text = await Task.Run(() => Diagnostics.Build(_api, _dllPath, _compat, _writesAllowed));
+        }
+        finally
+        {
+            _apiGate.Release();
+        }
+        try
+        {
+            Clipboard.SetText(text);
+            _tray.ShowBalloonTip(5000, "RTX Video", "Diagnostics copied. Paste them into your bug report.", ToolTipIcon.Info);
+        }
+        catch (ExternalException ex)   // another app has the clipboard open
+        {
+            Log.Warn($"Copying the diagnostics failed: {ex.Message}");
+            _tray.ShowBalloonTip(5000, "RTX Video", "The clipboard is busy. Try Copy diagnostics again.", ToolTipIcon.Warning);
+        }
+    }
+
+    private static void OpenReleasesPage() =>
+        Process.Start(new ProcessStartInfo(ReleasesUrl) { UseShellExecute = true })?.Dispose();
 
     private Task ToggleVsrAsync() => SetVsrEnabledAsync(_vsr?.Enabled != true);
 
@@ -367,6 +439,7 @@ internal sealed class TrayApp : ApplicationContext
 
     private static void SetStartWithWindows(bool enable)
     {
+        Log.Info($"Start with Windows: {(enable ? "on" : "off")}");
         using RegistryKey key = Registry.CurrentUser.CreateSubKey(RunKeyPath);
         if (enable)
             key.SetValue(RunValueName, $"\"{Environment.ProcessPath}\"");

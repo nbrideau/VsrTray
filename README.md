@@ -20,7 +20,12 @@ NVIDIA doesn't publish an API for these settings. RtxVideoTray calls the same in
 - **Menu (right-click):**
   - **Super Resolution**: toggles on/off. Turning it back on restores the last quality level (Auto by default).
   - **RTX HDR**: toggles on/off. Peak brightness, middle grey, contrast and saturation are kept.
-  - **Settings…**, **Refresh**, **Start with Windows** (per-user `HKCU\...\Run` entry, no admin needed), **Exit**.
+  - **Settings…**, **Refresh**, **Start with Windows** (per-user `HKCU\...\Run` entry, no admin needed).
+  - **Restore original settings…**: puts back Super Resolution, RTX HDR and the status indicators as they were before RtxVideoTray first changed anything. RtxVideoTray saves them just before its first change.
+  - **Copy diagnostics**: copies the versions, the raw setting values and the end of the log, for a bug report.
+  - **Check for updates**: opens the GitHub Releases page.
+  - **Exit**.
+- **Log** of every change RtxVideoTray makes (each setting's value before and after), its startup checks and any errors, in `%LOCALAPPDATA%\RtxVideoTray\RtxVideoTray.log` (kept under about 2 MB).
 - **Startup safety check.** Before it changes anything, RtxVideoTray checks the NVIDIA driver version, the NVIDIA app version and the `NvCpl.dll` build against the versions it was tested on. It also runs a read-only self-test of the settings it uses, and checks again if the driver is updated while it runs.
   - Tested NVIDIA app, but the driver or app changed since the last run: a notification says what changed, and changes stay allowed.
   - Untested NVIDIA app build: RtxVideoTray goes **read-only** and shows a warning. You can allow changes at your own risk; it asks again when the NVIDIA software changes.
@@ -32,24 +37,47 @@ NVIDIA doesn't publish an API for these settings. RtxVideoTray calls the same in
 - Windows 10/11 x64 with an NVIDIA RTX GPU that supports RTX Video
 - **NVIDIA app** installed. RtxVideoTray uses the app's own `C:\Program Files\NVIDIA Corporation\NVIDIA app\NvCpl\NvCpl.dll`.
 - NVIDIA's display service running (it is by default with the driver)
-- .NET 9 Desktop Runtime, or the .NET 9 SDK to build
+- Nothing else for the release `RtxVideoTray.exe`: it is self-contained. Building from source needs the .NET 10 SDK.
 
 Developed against **NVIDIA app 11.0.9.585**.
 
-## Build and run
+## Install
+
+Download `RtxVideoTray.exe` from [Releases](https://github.com/nbrideau/RtxVideoTray/releases) and run it. There is no installer; put the exe wherever you like and use **Start with Windows** in its menu to start it at login.
+
+Each release lists the exe's SHA-256, and links to the GitHub Actions run that built it from the tagged source. Check the download in PowerShell with `Get-FileHash .\RtxVideoTray.exe -Algorithm SHA256`. The exe isn't code-signed, so Windows SmartScreen may warn the first time you run it.
+
+Only one instance runs at a time.
+
+## Build from source
+
+Needs the .NET 10 SDK.
 
 ```powershell
 dotnet build -c Release
-.\bin\Release\net9.0-windows\win-x64\RtxVideoTray.exe
+.\bin\Release\net10.0-windows\win-x64\RtxVideoTray.exe
 ```
 
-For a single self-contained `.exe`:
+The release exe (self-contained, single file, about 50 MB):
 
 ```powershell
-dotnet publish -c Release -p:PublishSingleFile=true --self-contained
+dotnet publish -c Release -p:PublishProfile=win-x64    # writes bin\publish\RtxVideoTray.exe
 ```
 
-Only one instance runs at a time.
+## NVIDIA app updates
+
+RtxVideoTray only allows changes on `NvCpl.dll` builds that have been checked (see the startup safety check above). When the NVIDIA app updates, RtxVideoTray shows the state but stays read-only until a new RtxVideoTray release lists the new build, or until you allow changes yourself at your own risk.
+
+Checking a new build is done by hand, as time allows; there is no guaranteed turnaround. If an update has made RtxVideoTray read-only for you, open an issue with the "Broken after an NVIDIA update" template, unless one is already open for that version.
+
+## Uninstall
+
+1. Optional: right-click the tray icon and choose **Restore original settings…** to put your NVIDIA settings back as they were before RtxVideoTray changed them.
+2. Untick **Start with Windows**, then choose **Exit**.
+3. Delete `RtxVideoTray.exe`.
+4. Delete the folder `%LOCALAPPDATA%\RtxVideoTray` (the log) and the registry key `HKEY_CURRENT_USER\Software\RtxVideoTray` (saved versions, your answer to the untested-version warning, the original settings).
+
+RtxVideoTray installs nothing else. Settings it changed stay as they are, the same as if you had changed them in the NVIDIA app.
 
 ## How it works
 
@@ -69,13 +97,15 @@ NvCplApiClose(0)
 
 | Symptom | Likely cause |
 | --- | --- |
-| Icon is red; menu and settings window say `NvCpl.dll not found` | NVIDIA app not installed, or installed somewhere other than the default path |
+| Icon is red; menu and settings window say `NvCpl.dll not found` | NVIDIA app not installed. RtxVideoTray finds it through the NVIDIA app's registry entry, then the default folder under Program Files |
 | Icon is red; `NvCplApiInit failed` | NVIDIA display service not running |
 | Menu or settings window says `not supported` | The GPU or driver doesn't offer that feature (RTX HDR also needs Windows HDR on) |
 | Peak brightness max is lower than before, in this app and the NVIDIA app | The driver takes the max from the peak luminance Windows reports for the display. Windows can change that on its own, so run the Windows HDR Calibration app again |
 | Switches greyed out; menu shows "⚠ Changes disabled: untested NVIDIA version" | The NVIDIA app was updated to a build RtxVideoTray hasn't been tested on. Click that menu item to review the versions and allow changes at your own risk |
 | Menu shows "⚠ Changes disabled: compatibility check failed" | The settings no longer read back the way RtxVideoTray expects, so it won't write to them. Use the NVIDIA app and check for an RtxVideoTray update |
-| Settings stop working after an NVIDIA app update | Setting IDs or layouts changed. Redo the capture in [docs/REVERSE-ENGINEERING.md](docs/REVERSE-ENGINEERING.md) |
+| Settings stop working after an NVIDIA app update | Setting IDs or layouts changed. See [NVIDIA app updates](#nvidia-app-updates); developers can redo the capture in [docs/REVERSE-ENGINEERING.md](docs/REVERSE-ENGINEERING.md) |
+| Super Resolution is on but never shows "active" | VSR only processes video between 360p and 1440p, in a supported browser with hardware acceleration on. Try a 720p or 1080p video full screen in Edge or Chrome |
+| RtxVideoTray closed or showed "unexpected error" | Details are in `%LOCALAPPDATA%\RtxVideoTray\RtxVideoTray.log`. Please report it with **Copy diagnostics** |
 
 ## Repository layout
 
@@ -86,6 +116,10 @@ NvCplApiClose(0)
 | `Ui/` | Dark-theme controls used by the flyout: switch, slider, checkbox, colours |
 | `NvCplApi.cs` | P/Invoke wrapper over `NvCpl.dll` |
 | `CompatibilityCheck.cs` | Startup check of driver / NVIDIA app versions and the read-only self-test |
+| `SettingsBackup.cs` | The settings saved before the first change, for "Restore original settings" |
+| `Log.cs`, `Diagnostics.cs` | The log file and the "Copy diagnostics" text |
+| `Properties/PublishProfiles/` | The single-file release build |
+| `.github/` | Build and release workflows, issue templates |
 | `docs/` | API reference and the reverse-engineering write-up |
 | `research/` | Frida hooks, probes, helper scripts and the raw captures behind the docs |
 | `TODO.md`, `CHANGELOG.md`, `CLAUDE.md` | Open items, history, notes for AI-assisted sessions |

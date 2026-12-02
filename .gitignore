@@ -12,3 +12,6 @@ __pycache__/
 
 # Logs written by Chromium/CEF when the NVIDIA app is launched from this folder
 debug.log
+
+# write_test.py results
+write_test_*.jsonl

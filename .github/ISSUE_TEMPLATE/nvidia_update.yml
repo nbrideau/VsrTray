@@ -1,0 +1,22 @@
+name: Broken after an NVIDIA update
+description: RtxVideoTray went read-only or stopped working after the NVIDIA app or driver updated.
+labels: [nvidia-update]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        After an NVIDIA app update, RtxVideoTray stays read-only until the new build has been checked
+        (see "NVIDIA app updates" in the README). Check the open issues first: someone may have reported this build already.
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: From the tray menu, "Copy diagnostics". It includes the NvCpl.dll hash the check needs.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What you see
+      description: The warning text, or what stopped working.

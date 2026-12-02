@@ -4,13 +4,14 @@ Notes for AI coding sessions in this repository.
 
 ## What this is
 
-A C# WinForms (.NET 9, x64) tray app that toggles NVIDIA RTX Video Super Resolution and RTX HDR. It calls undocumented exports in the NVIDIA app's `NvCpl.dll`. The API was found by reverse engineering. Treat [docs/NVCPL-API.md](docs/NVCPL-API.md) as the source of truth for IDs and layouts, and [docs/REVERSE-ENGINEERING.md](docs/REVERSE-ENGINEERING.md) for how to re-derive them.
+A C# WinForms (.NET 10, x64) tray app that toggles NVIDIA RTX Video Super Resolution and RTX HDR. It calls undocumented exports in the NVIDIA app's `NvCpl.dll`. The API was found by reverse engineering. Treat [docs/NVCPL-API.md](docs/NVCPL-API.md) as the source of truth for IDs and layouts, and [docs/REVERSE-ENGINEERING.md](docs/REVERSE-ENGINEERING.md) for how to re-derive them.
 
 ## Commands
 
 ```powershell
 dotnet build -c Release                      # build
-.\bin\Release\net9.0-windows\win-x64\RtxVideoTray.exe
+.\bin\Release\net10.0-windows\win-x64\RtxVideoTray.exe
+dotnet publish -c Release -p:PublishProfile=win-x64   # release exe: bin\publish\RtxVideoTray.exe
 python research\probes\probe.py              # read-only API check: the quickest test that the IDs still work
 ```
 
@@ -23,15 +24,19 @@ There are no unit tests. The API needs real NVIDIA hardware and the NVIDIA app, 
 - `TrayApp.cs`: `ApplicationContext` with the `NotifyIcon`, menu, 3 s poll timer, icon drawing and the startup Run-key entry. Owns the state and the remembered VSR quality, and passes both to the settings flyout; every write goes through `ChangeAsync`.
 - `SettingsForm.cs`: the settings flyout opened by left-clicking the icon. It never calls `NvCplApi` directly; it gets callbacks from `TrayApp`. `ShowState` skips a section while the user is changing it (busy counters, `FlatSlider.IsInteracting`) so the poll doesn't undo an edit.
 - `Ui/`: owner-drawn dark-theme controls (`ToggleSwitch`, `FlatSlider`, `FlatCheckBox`) and the `Theme` palette. Sections use a fixed-width `Percent` column: rows docked to fill report their current width as preferred, so an auto-sized column only grows.
-- `Program.cs`: single-instance mutex and entry point.
-- `research/`: reverse-engineering scripts and raw captures. Not part of the build.
+- `Program.cs`: single-instance mutex, entry point, and the unhandled-exception handlers (log + dialog).
+- `Log.cs`: the log in `%LOCALAPPDATA%\RtxVideoTray`. `NvCplApi` logs every write (before and after values) and Init/Execute/Close before making the call, so a native crash leaves the last call in the log. Don't log the regular 3 s reads.
+- `SettingsBackup.cs`: the user's settings saved once, just before RtxVideoTray's first write (`TrayApp.ChangeAsync`), for "Restore original settings". Never overwritten.
+- `Diagnostics.cs`: the "Copy diagnostics" text. Keep personal data out of it (no user-profile paths).
+- `research/`: reverse-engineering scripts and raw captures. Not part of the build. Public by decision.
+- `.github/`: build workflow, release workflow (tag `v*` → draft release with the exe and its SHA-256), issue templates.
 
 ## Rules
 
 - **Load the NVIDIA app's `NvCpl\NvCpl.dll`, never `System32\nvcpl.dll`.** The System32 copy lacks the RTX Video settings.
 - **Keep HDR writes non-destructive.** Read `0x318` first and carry over dwords 4–7 (the slider values).
 - **Keep "observed" and "inferred" separate in the docs.** Don't promote an inference (for example the meaning of `0x316`/`0x319`/`0x330`) without a capture or a test showing it.
-- **Ask the user before running anything that changes their settings.** `settest_vsr.py`, the menu toggles and every control in the settings flyout change live display settings; `probe.py` and `watch_flags.py` only read.
+- **Ask the user before running anything that changes their settings.** `settest_vsr.py`, `write_test.py`, the menu toggles (including "Restore original settings") and every control in the settings flyout change live display settings; `probe.py` and `watch_flags.py` only read.
 - **Frida work:**
   - Attach to the main `NVIDIA App.exe` (the one with `NvCplDisplayPlugin.dll` loaded).
   - Run Python without `-I` (Frida lives in user site-packages).
