@@ -98,7 +98,9 @@ Settings flyout:
 - [ ] Middle grey slider: min 10, max 100, a middle value.
 - [ ] "Restore original settings…": change settings with RtxVideoTray, restore, and check the NVIDIA app shows the original values; also check "No" changes nothing.
 - [ ] "Copy diagnostics": paste it and check every field, and that no user-profile path appears.
-- [ ] "Check for updates" opens the Releases page.
+- [ ] "Check for updates" with no newer release: balloon "You have the latest version". With a newer release (test by building with a lower `<Version>`): opens that release's page. Offline: balloon, then opens the Releases page.
+- [ ] Automatic update check: about 30 s after start, one request in the log at most once a day; a newer release shows one balloon (not again after a restart), the "Update available" menu item, and clicking the balloon opens the release page. Unticking "Check for updates automatically" stops the requests. Offline: one warning in the log, not one per hour.
+- [ ] Untested `NvCpl.dll` with a newer release published: the compatibility dialog mentions the new version.
 - [ ] Unexpected-error dialog appears once (not once per poll) and the log has the stack trace.
 - [ ] Contrast slider: −100, 0, 100.
 - [ ] Saturation slider: −100, 0, 100.
@@ -146,6 +148,7 @@ Dozens of people may use this, on hardware other than the dev machine. Each item
 - [ ] **Release builds on GitHub Actions**: build from a tag, attach the exe to a GitHub Release, and publish its SHA-256 in the release notes. Decide whether to pay for code signing (without it, SmartScreen warns on first run and some antivirus may flag it). Workflows written 2026-12-02 (`.github/workflows/build.yml`, `release.yml`; the release is created as a draft). **Not run on GitHub yet**: they run on the first push. Code signing: decided 2026-12-02, not doing it (limited audience); the README warns about SmartScreen.
 - [ ] **NVIDIA app update process**: write down how fast a new NVIDIA app build gets checked and its `NvCpl.dll` hash added, and say in the README what users see until then (read-only, with the option to allow changes). README section written 2026-12-02 ("as time allows, no guaranteed turnaround"); the user to confirm the wording.
 - [x] **"Check for updates"** menu item that opens the GitHub Releases page (no automatic download). Done 2026-12-02.
+- [x] **Automatic update check (notify only)**: daily and after a failed or untested compatibility check, via the GitHub Releases API; opt-out menu item. Done 2026-12-03 (`UpdateCheck.cs`). Not tried on hardware, and it can't find a release until the repository is public and has one (the API returned 404 on 2026-12-03).
 - [x] **GitHub issue templates** (bug report asking for the diagnostics, NVIDIA-update-broke-it report). Done 2026-12-02 (`.github/ISSUE_TEMPLATE/`).
 - [x] **README "Uninstall" section**: turn off Start with Windows, delete `HKCU\Software\RtxVideoTray`, delete the exe and the log folder; and use "Restore settings" first if wanted. Done 2026-12-02.
 - [ ] **Decide on the name.** "RTX" is an NVIDIA trademark. Community tools often use it, but it is a possible reason for a takedown.
@@ -182,6 +185,7 @@ Reviews so far only covered individual changes; nobody has read the whole codeba
 ## Possible features (not planned)
 
 - [ ] Global hotkeys for each toggle
+- [ ] **In-place update** (phase 2 of the update check): "Update now" downloads the release's `RtxVideoTray.exe` to a temp file, checks it against the SHA-256 in the release, renames the running exe to `RtxVideoTray.old.exe` (Windows allows renaming a running exe), moves the new one in, starts it and exits; the new instance waits for the single-instance mutex and deletes the `.old.exe`. Also update the Run-key path if the exe moved. The hash comes from the same release, so it catches a broken download but not a compromised GitHub account; only Authenticode signing covers that, and signing was decided against (2026-12-02). Revisit that decision before doing this.
 - [x] Startup self-check that warns when the NVIDIA app version differs from the tested 11.0.9.585 (`CompatibilityCheck.cs`)
 
 ## Maintenance

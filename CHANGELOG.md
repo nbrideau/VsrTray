@@ -10,7 +10,8 @@
 - Log file in `%LOCALAPPDATA%\RtxVideoTray`: startup checks, every setting write with its value before and after and each return code, and errors. Lines are written before each native call, so the log shows the last call if `NvCpl.dll` crashes the process
 - **Restore original settings…** menu item: the VSR value, RTX HDR on/off and sliders, and both status indicators are saved once, just before RtxVideoTray's first change, and can be written back
 - **Copy diagnostics** menu item: versions, raw setting values and the end of the log, for bug reports
-- **Check for updates** menu item: opens the GitHub Releases page
+- **Check for updates** menu item: asks GitHub for the latest release and opens its page if it is newer (opens the Releases page if GitHub can't be reached)
+- Automatic update check, notify only: once a day (first 30 s after start), and right away when the compatibility check finds an untested `NvCpl.dll` or the self-test fails, RtxVideoTray asks the GitHub API for the latest release. A newer one shows a notification (once per release) and an **Update available** menu item; the compatibility dialogs mention it. Nothing is downloaded. Turn it off with **Check for updates automatically** in the tray menu. "Copy diagnostics" includes the update-check state
 - Unhandled errors are logged and shown in a dialog instead of closing the app silently
 - Finds `NvCpl.dll` through the NVIDIA app's registry entry (`HKLM\SOFTWARE\NVIDIA Corporation\Global\NvApp`), falling back to the default folder
 - GitHub Actions: build on every push, and a draft release with the exe and its SHA-256 for each `v*` tag

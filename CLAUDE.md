@@ -36,6 +36,7 @@ There are no unit tests. The API needs real NVIDIA hardware and the NVIDIA app, 
 - `Program.cs`: single-instance mutex, entry point, and the unhandled-exception handlers (log + dialog).
 - `Log.cs`: the log in `%LOCALAPPDATA%\RtxVideoTray`. `NvCplApi` logs every write (before and after values) and Init/Execute/Close before making the call, so a native crash leaves the last call in the log. Don't log the regular 3 s reads.
 - `SettingsBackup.cs`: the user's settings saved once, just before RtxVideoTray's first write (`TrayApp.ChangeAsync`), for "Restore original settings". Never overwritten.
+- `UpdateCheck.cs`: notify-only update check against the GitHub Releases API (`/releases/latest`, so drafts and prereleases are ignored), with its state in `HKCU\Software\RtxVideoTray`. `TrayApp` runs it daily and right after the compatibility check finds an untested or failed build. It never downloads anything; in-place updating is a TODO under "Possible features".
 - `Diagnostics.cs`: the "Copy diagnostics" text. Keep personal data out of it (no user-profile paths).
 - `research/`: reverse-engineering scripts and raw captures. Not part of the build. Public by decision.
 - `.github/`: build workflow, release workflow (tag `v*` → draft release with the exe and its SHA-256), issue templates.

@@ -25,6 +25,10 @@ internal static class Diagnostics
         foreach (string problem in compat?.Problems ?? [])
             sb.AppendLine($"  self-test: {problem}");
         sb.AppendLine($"Original settings saved: {(SettingsBackup.Exists ? "yes" : "no")}");
+        UpdateInfo? update = UpdateCheck.LoadKnown();
+        sb.AppendLine($"Update check: {(UpdateCheck.LastChecked is { } checkedAt ? $"last {checkedAt.ToLocalTime():yyyy-MM-dd HH:mm}" : "never")}, " +
+            $"{(update != null ? $"newer release {update.Tag} available" : "no newer release known")}, " +
+            $"automatic {(UpdateCheck.AutoCheckEnabled ? "on" : "off")}");
 
         sb.AppendLine();
         sb.AppendLine("Settings (raw dwords):");

@@ -33,7 +33,8 @@ NVIDIA doesn't publish an API for these settings. RtxVideoTray calls the same in
   - **Settings…**, **Refresh**, **Start with Windows** (per-user `HKCU\...\Run` entry, no admin needed).
   - **Restore original settings…**: puts back Super Resolution, RTX HDR and the status indicators as they were before RtxVideoTray first changed anything. RtxVideoTray saves them just before its first change.
   - **Copy diagnostics**: copies the versions, the raw setting values and the end of the log, for a bug report.
-  - **Check for updates**: opens the GitHub Releases page.
+  - **Check for updates**: asks GitHub for the latest release and opens its download page if it is newer.
+  - **Check for updates automatically** (on by default): see the update check below.
   - **Exit**.
 - **Log** of every change RtxVideoTray makes (each setting's value before and after), its startup checks and any errors, in `%LOCALAPPDATA%\RtxVideoTray\RtxVideoTray.log` (kept under about 2 MB).
 - **Startup safety check.** Before it changes anything, RtxVideoTray checks the NVIDIA driver version, the NVIDIA app version and the `NvCpl.dll` build against the versions it was tested on. It also runs a read-only self-test of the settings it uses, and checks again if the driver is updated while it runs.
@@ -43,6 +44,7 @@ NVIDIA doesn't publish an API for these settings. RtxVideoTray calls the same in
     <img src="docs/images/settings-readonly.png" width="480" alt="The settings window in read-only mode, with every control greyed out and a notice that this NVIDIA version is untested">
 
   - Self-test fails: RtxVideoTray stays **read-only** and explains why. Use the NVIDIA app instead until RtxVideoTray is updated.
+- **Update check.** Once a day, and right away when the startup safety check finds an untested or changed-looking NVIDIA version, RtxVideoTray asks GitHub whether a newer release exists. If one does, it shows a notification and an **Update available** menu item that opens the release page. It never downloads or installs anything. The only request is to `api.github.com` for this repository's latest release; GitHub sees your IP address and the RtxVideoTray version. Untick **Check for updates automatically** in the tray menu to turn it off.
 - **Stays in sync** with changes made in the NVIDIA app: it re-reads the state every 3 seconds and whenever the menu or settings window opens.
 
 ## Requirements
@@ -92,7 +94,7 @@ Checking a new build is done by hand, as time allows; there is no guaranteed tur
 1. Optional: right-click the tray icon and choose **Restore original settings…** to put your NVIDIA settings back as they were before RtxVideoTray changed them.
 2. Untick **Start with Windows**, then choose **Exit**.
 3. Delete `RtxVideoTray.exe`.
-4. Delete the folder `%LOCALAPPDATA%\RtxVideoTray` (the log) and the registry key `HKEY_CURRENT_USER\Software\RtxVideoTray` (saved versions, your answer to the untested-version warning, the original settings).
+4. Delete the folder `%LOCALAPPDATA%\RtxVideoTray` (the log) and the registry key `HKEY_CURRENT_USER\Software\RtxVideoTray` (saved versions, your answer to the untested-version warning, the original settings, the update-check state).
 
 RtxVideoTray installs nothing else. Settings it changed stay as they are, the same as if you had changed them in the NVIDIA app.
 
