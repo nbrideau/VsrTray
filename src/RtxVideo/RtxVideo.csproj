@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Class library over the NVIDIA app's NvCpl.dll: read and change RTX Video Super Resolution and RTX HDR.
+    AnyCPU so it can be referenced from any project; NvCplApi refuses to load in a 32-bit process.
+    Build a package with: dotnet pack src/RtxVideo -c Release
+  -->
+  <PropertyGroup>
+    <AssemblyName>RtxVideo</AssemblyName>
+    <RootNamespace>RtxVideo</RootNamespace>
+    <Product>RtxVideo</Product>
+    <Description>Unofficial .NET wrapper over the NVIDIA app's undocumented NvCpl.dll exports for RTX Video Super Resolution and RTX HDR. Not affiliated with or supported by NVIDIA.</Description>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Embedded, so the tray app's single-file exe has no loose .pdb beside it, and the package carries symbols. -->
+    <DebugType>embedded</DebugType>
+    <PackageId>RtxVideo</PackageId>
+    <PackageTags>nvidia;rtx;vsr;rtx-hdr;video-super-resolution</PackageTags>
+    <PackageLicenseExpression>BSD-3-Clause</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>https://github.com/nbrideau/RtxVideoTray</PackageProjectUrl>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+</Project>

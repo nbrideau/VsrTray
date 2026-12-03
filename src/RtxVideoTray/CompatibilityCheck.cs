@@ -1,17 +1,6 @@
-using System.Diagnostics;
-using System.Security.Cryptography;
 using Microsoft.Win32;
 
 namespace RtxVideoTray;
-
-/// <summary>The NVIDIA software RtxVideoTray is running against.</summary>
-/// <param name="Driver">Display driver version(s) from the registry, for example 32.0.16.2147.</param>
-/// <param name="App">NVIDIA app version, taken from NvCpl.dll's product version.</param>
-/// <param name="NvCplHash">SHA-256 of NvCpl.dll, lower case hex.</param>
-internal sealed record NvidiaVersions(string? Driver, string? Gpu, string? App, string? NvCplHash)
-{
-    public string Fingerprint => $"{NvCplHash}|{Driver}";
-}
 
 internal enum CompatLevel
 {
@@ -36,25 +25,12 @@ internal sealed record CompatReport(NvidiaVersions Current, NvidiaVersions? Prev
 /// </summary>
 internal static class CompatibilityCheck
 {
-    // Builds the setting IDs and layouts were verified on. When a new NVIDIA app build is re-derived
-    // and checked (docs/REVERSE-ENGINEERING.md), add its NvCpl.dll hash here.
-    private static readonly Dictionary<string, string> TestedNvCplHashes = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["a7703de492d47d4e75d6f77e7350a860b927f35be719b5e78a94e4d50d236da1"] = "11.0.9.585",
-    };
-
-    // Drivers on which probe.py read every setting correctly.
-    private static readonly HashSet<string> TestedDrivers = ["32.0.16.2140", "32.0.16.2147"];
-
-    private const string DisplayClassKey = @"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}";
     private const string StateKeyPath = @"Software\RtxVideoTray";
-
-    public static string TestedAppVersions => string.Join(", ", TestedNvCplHashes.Values.Distinct());
 
     /// <summary>Runs every check. Throws if NvCpl.dll can't be loaded or initialized, like any other call.</summary>
     public static CompatReport Run(NvCplApi api, string dllPath)
     {
-        NvidiaVersions current = Collect(dllPath);
+        NvidiaVersions current = NvidiaVersions.Collect(dllPath);
         NvidiaVersions? previous = LoadPrevious();
         IReadOnlyList<string> problems = api.SelfTest();
 
@@ -66,11 +42,11 @@ internal static class CompatibilityCheck
         else if (previous != null && previous.NvCplHash != current.NvCplHash)
             notes.Add("NvCpl.dll changed since the last run.");
 
-        bool dllTested = current.NvCplHash != null && TestedNvCplHashes.ContainsKey(current.NvCplHash);
-        bool driverTested = current.Driver != null && current.Driver.Split(", ").All(TestedDrivers.Contains);
+        bool dllTested = TestedBuilds.IsTestedNvCpl(current.NvCplHash);
+        bool driverTested = TestedBuilds.IsTestedDriver(current.Driver);
         if (!dllTested)
             notes.Add($"NVIDIA app {current.App ?? "(unknown version)"} has not been tested with RtxVideoTray " +
-                $"(tested: {TestedAppVersions}).");
+                $"(tested: {TestedBuilds.AppVersions}).");
         if (!driverTested && (previous == null || previous.Driver != current.Driver))
             notes.Add($"Driver {current.Driver ?? "(unknown version)"} has not been tested with RtxVideoTray.");
 
@@ -82,49 +58,6 @@ internal static class CompatibilityCheck
 
         SavePrevious(current);
         return new CompatReport(current, previous, level, problems, notes);
-    }
-
-    public static NvidiaVersions Collect(string dllPath)
-    {
-        (string? driver, string? gpu) = ReadDriver();
-        string? app = null, hash = null;
-        try
-        {
-            app = FileVersionInfo.GetVersionInfo(dllPath).ProductVersion?.Trim();
-            using FileStream stream = File.OpenRead(dllPath);
-            hash = Convert.ToHexStringLower(SHA256.HashData(stream));
-        }
-        catch (IOException) { }
-        catch (UnauthorizedAccessException) { }
-        return new NvidiaVersions(driver, gpu, app, hash);
-    }
-
-    /// <summary>Version(s) of the installed NVIDIA display driver, joined with ", " if there are several GPUs.</summary>
-    public static (string? Driver, string? Gpu) ReadDriver()
-    {
-        var drivers = new SortedSet<string>(StringComparer.Ordinal);
-        var gpus = new SortedSet<string>(StringComparer.Ordinal);
-        try
-        {
-            using RegistryKey? cls = Registry.LocalMachine.OpenSubKey(DisplayClassKey);
-            foreach (string name in cls?.GetSubKeyNames() ?? [])
-            {
-                try
-                {
-                    using RegistryKey? adapter = cls!.OpenSubKey(name);
-                    if (adapter?.GetValue("ProviderName") is not string provider ||
-                        !provider.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase))
-                        continue;
-                    if (adapter.GetValue("DriverVersion") is string version)
-                        drivers.Add(version);
-                    if (adapter.GetValue("DriverDesc") is string desc)
-                        gpus.Add(desc);
-                }
-                catch (System.Security.SecurityException) { }   // e.g. the "Properties" subkey
-            }
-        }
-        catch (System.Security.SecurityException) { }
-        return (drivers.Count > 0 ? string.Join(", ", drivers) : null, gpus.Count > 0 ? string.Join(", ", gpus) : null);
     }
 
     /// <summary>Whether the user has already agreed to allow changes on this exact NvCpl.dll and driver.</summary>

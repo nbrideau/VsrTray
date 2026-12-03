@@ -4,14 +4,15 @@ Notes for AI coding sessions in this repository.
 
 ## What this is
 
-A C# WinForms (.NET 10, x64) tray app that toggles NVIDIA RTX Video Super Resolution and RTX HDR. It calls undocumented exports in the NVIDIA app's `NvCpl.dll`. The API was found by reverse engineering. Treat [docs/NVCPL-API.md](docs/NVCPL-API.md) as the source of truth for IDs and layouts, and [docs/REVERSE-ENGINEERING.md](docs/REVERSE-ENGINEERING.md) for how to re-derive them.
+A C# WinForms (.NET 10, x64) tray app that toggles NVIDIA RTX Video Super Resolution and RTX HDR, plus the class library it is built on (`RtxVideo`, for reuse by others). The library calls undocumented exports in the NVIDIA app's `NvCpl.dll`. The API was found by reverse engineering. Treat [docs/NVCPL-API.md](docs/NVCPL-API.md) as the source of truth for IDs and layouts, and [docs/REVERSE-ENGINEERING.md](docs/REVERSE-ENGINEERING.md) for how to re-derive them.
 
 ## Commands
 
 ```powershell
-dotnet build -c Release                      # build
-.\bin\Release\net10.0-windows\win-x64\RtxVideoTray.exe
-dotnet publish -c Release -p:PublishProfile=win-x64   # release exe: bin\publish\RtxVideoTray.exe
+dotnet build -c Release                      # build the solution (RtxVideoTray.slnx)
+.\src\RtxVideoTray\bin\Release\net10.0-windows\win-x64\RtxVideoTray.exe
+dotnet publish src/RtxVideoTray -c Release -p:PublishProfile=win-x64   # release exe: bin\publish\RtxVideoTray.exe
+dotnet pack src/RtxVideo -c Release          # library NuGet package
 python research\probes\probe.py              # read-only API check: the quickest test that the IDs still work
 ```
 
@@ -19,8 +20,16 @@ There are no unit tests. The API needs real NVIDIA hardware and the NVIDIA app, 
 
 ## Code map
 
-- `NvCplApi.cs`: the only file that touches `NvCpl.dll`. Setting IDs are constants at the top. Not thread-safe; `TrayApp` serializes calls with `_apiGate`.
-- `CompatibilityCheck.cs`: startup defence. Reads the driver version (registry), the NVIDIA app version and `NvCpl.dll` SHA-256, compares them with the tested lists at the top and with the last run (`HKCU\Software\RtxVideoTray`), and runs `NvCplApi.SelfTest` (read-only layout checks). `TrayApp` blocks all writes until it passes, or until the user accepts an untested `NvCpl.dll`. A self-test failure always blocks writes.
+`src/RtxVideo/` is the public library (namespace `RtxVideo`, AnyCPU, XML docs required: the build uses `-warnaserror`, so a public member without a doc comment fails CI). It must not depend on WinForms or on anything in the app, and it keeps no state of its own (no registry, no files).
+
+- `src/RtxVideo/NvCplApi.cs`: the only file that touches `NvCpl.dll`. Setting IDs are constants at the top. Logs through the optional `Action<string>` passed to the constructor (the app passes `Log.Info`). Not thread-safe; `TrayApp` serializes calls with `_apiGate`.
+- `src/RtxVideo/NvidiaVersions.cs`: driver version (registry), NVIDIA app version and `NvCpl.dll` SHA-256.
+- `src/RtxVideo/TestedBuilds.cs`: the `NvCpl.dll` hashes and drivers the IDs were checked on.
+- `src/RtxVideo/README.md`: the library's user guide, also packed into the NuGet package. Keep it in step with the public API.
+
+`src/RtxVideoTray/` is the app (it has a global `using RtxVideo;`):
+
+- `CompatibilityCheck.cs`: startup defence. Compares `NvidiaVersions` with `TestedBuilds` and with the last run (`HKCU\Software\RtxVideoTray`), and runs `NvCplApi.SelfTest` (read-only layout checks). `TrayApp` blocks all writes until it passes, or until the user accepts an untested `NvCpl.dll`. A self-test failure always blocks writes.
 - `TrayApp.cs`: `ApplicationContext` with the `NotifyIcon`, menu, 3 s poll timer, icon drawing and the startup Run-key entry. Owns the state and the remembered VSR quality, and passes both to the settings flyout; every write goes through `ChangeAsync`.
 - `SettingsForm.cs`: the settings flyout opened by left-clicking the icon. It never calls `NvCplApi` directly; it gets callbacks from `TrayApp`. `ShowState` skips a section while the user is changing it (busy counters, `FlatSlider.IsInteracting`) so the poll doesn't undo an edit.
 - `Ui/`: owner-drawn dark-theme controls (`ToggleSwitch`, `FlatSlider`, `FlatCheckBox`) and the `Theme` palette. Sections use a fixed-width `Percent` column: rows docked to fill report their current width as preferred, so an auto-sized column only grows.
@@ -42,5 +51,5 @@ There are no unit tests. The API needs real NVIDIA hardware and the NVIDIA app, 
   - Run Python without `-I` (Frida lives in user site-packages).
   - Launch spawned apps from a scratch directory, because Chromium writes `debug.log` to the working directory.
   - The user must flip the toggles in the NVIDIA app during a capture.
-- If an NVIDIA app update breaks things, follow "Re-deriving after an NVIDIA app update" in `docs/REVERSE-ENGINEERING.md`, then update `NvCplApi.cs`, `docs/NVCPL-API.md` and `CHANGELOG.md` together. Add a new build's `NvCpl.dll` hash to `CompatibilityCheck.TestedNvCplHashes` only after its IDs have been checked on hardware.
+- If an NVIDIA app update breaks things, follow "Re-deriving after an NVIDIA app update" in `docs/REVERSE-ENGINEERING.md`, then update `NvCplApi.cs`, `docs/NVCPL-API.md` and `CHANGELOG.md` together (and the library README if the public API changes). Add a new build's `NvCpl.dll` hash to `TestedBuilds` only after its IDs have been checked on hardware.
 - `SelfTest` checks only **observed** facts. Don't add a check based on an inferred meaning: a false failure locks the user out of changes.

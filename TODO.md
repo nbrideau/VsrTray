@@ -156,7 +156,7 @@ Decided (2026-12-02): `research/` stays public, frida hooks and raw captures inc
 
 Reviews so far only covered individual changes; nobody has read the whole codebase in one pass. The user takes part as sanity checker.
 
-- [ ] Review every file in one pass: `NvCplApi.cs`, `CompatibilityCheck.cs`, `TrayApp.cs`, `SettingsForm.cs`, `Program.cs`, `Ui/*`, and the scripts under `research/` (especially anything that writes).
+- [ ] Review every file in one pass: `src/RtxVideo/*` (`NvCplApi.cs`, `NvidiaVersions.cs`, `TestedBuilds.cs`), `CompatibilityCheck.cs`, `TrayApp.cs`, `SettingsForm.cs`, `Program.cs`, `Ui/*`, and the scripts under `research/` (especially anything that writes).
 - [ ] Focus areas: native call safety (buffer sizes, every return code checked, nothing written before `SelfTest` passes), thread safety around `_apiGate`, what happens when the NVIDIA service stops or restarts mid-call, every path that can write a setting, registry handling, resource leaks (icons, GDI handles, timers), and startup and exit order.
 - [ ] Process: Claude reviews one file at a time and lists findings with the line, the failure scenario and a proposed fix. The user checks each finding and decides fix, skip or discuss before any change is made. Record the decisions here.
 - [ ] Do the review after the release-engineering changes in section 4, so it covers the code that ships.

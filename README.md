@@ -68,14 +68,18 @@ Needs the .NET 10 SDK.
 
 ```powershell
 dotnet build -c Release
-.\bin\Release\net10.0-windows\win-x64\RtxVideoTray.exe
+.\src\RtxVideoTray\bin\Release\net10.0-windows\win-x64\RtxVideoTray.exe
 ```
 
 The release exe (self-contained, single file, about 50 MB):
 
 ```powershell
-dotnet publish -c Release -p:PublishProfile=win-x64    # writes bin\publish\RtxVideoTray.exe
+dotnet publish src/RtxVideoTray -c Release -p:PublishProfile=win-x64    # writes bin\publish\RtxVideoTray.exe
 ```
+
+## Use it from your own code
+
+The NVIDIA calls are in a separate class library, `RtxVideo` ([src/RtxVideo](src/RtxVideo)), for anyone who wants VSR and RTX HDR control without the tray app: a script, a game launcher, a different UI. Its [README](src/RtxVideo/README.md) shows how to use it and what to check before writing. Reference the project, or build a NuGet package with `dotnet pack src/RtxVideo -c Release`.
 
 ## NVIDIA app updates
 
@@ -124,14 +128,17 @@ NvCplApiClose(0)
 
 | Path | Contents |
 | --- | --- |
-| `Program.cs`, `TrayApp.cs` | Entry point, tray icon and menu, polling, startup entry |
-| `SettingsForm.cs` | The settings flyout |
-| `Ui/` | Dark-theme controls used by the flyout: switch, slider, checkbox, colours |
-| `NvCplApi.cs` | P/Invoke wrapper over `NvCpl.dll` |
-| `CompatibilityCheck.cs` | Startup check of driver / NVIDIA app versions and the read-only self-test |
-| `SettingsBackup.cs` | The settings saved before the first change, for "Restore original settings" |
-| `Log.cs`, `Diagnostics.cs` | The log file and the "Copy diagnostics" text |
-| `Properties/PublishProfiles/` | The single-file release build |
+| `src/RtxVideo/` | The reusable library |
+| `src/RtxVideo/NvCplApi.cs` | P/Invoke wrapper over `NvCpl.dll`: read and change VSR and RTX HDR, the read-only self-test |
+| `src/RtxVideo/NvidiaVersions.cs`, `TestedBuilds.cs` | Driver / NVIDIA app / `NvCpl.dll` versions, and the builds the IDs were checked on |
+| `src/RtxVideoTray/` | The tray app |
+| `src/RtxVideoTray/Program.cs`, `TrayApp.cs` | Entry point, tray icon and menu, polling, startup entry |
+| `src/RtxVideoTray/SettingsForm.cs` | The settings flyout |
+| `src/RtxVideoTray/Ui/` | Dark-theme controls used by the flyout: switch, slider, checkbox, colours |
+| `src/RtxVideoTray/CompatibilityCheck.cs` | Startup check: compares versions with the tested list and the last run, runs the self-test |
+| `src/RtxVideoTray/SettingsBackup.cs` | The settings saved before the first change, for "Restore original settings" |
+| `src/RtxVideoTray/Log.cs`, `Diagnostics.cs` | The log file and the "Copy diagnostics" text |
+| `src/RtxVideoTray/Properties/PublishProfiles/` | The single-file release build |
 | `.github/` | Build and release workflows, issue templates |
 | `docs/` | API reference, the reverse-engineering write-up, and the README images (`docs/images/`) |
 | `research/` | Frida hooks, probes, helper scripts and the raw captures behind the docs |

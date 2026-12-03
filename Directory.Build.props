@@ -1,0 +1,13 @@
+<Project>
+  <!-- Shared by every project under this folder, including research/tools/ReadmeShots. -->
+  <PropertyGroup>
+    <!-- .NET 10 is the LTS release (supported to November 2028). -->
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Version>0.2.0</Version>
+    <Authors>Neil Brideau</Authors>
+    <Copyright>Copyright (c) 2026, Neil Brideau. BSD 3-Clause License.</Copyright>
+    <RepositoryUrl>https://github.com/nbrideau/RtxVideoTray</RepositoryUrl>
+  </PropertyGroup>
+</Project>

@@ -117,9 +117,9 @@ internal sealed class TrayApp : ApplicationContext
         CompatReport? report = null;
         try
         {
-            NvCplApi api = _api ??= new NvCplApi(_dllPath);
+            NvCplApi api = _api ??= new NvCplApi(_dllPath, Log.Info);
             // At startup, and again if the driver is updated while the app runs.
-            if (_compat == null || CompatibilityCheck.ReadDriver().Driver != _compat.Current.Driver)
+            if (_compat == null || NvidiaVersions.ReadDriver().Driver != _compat.Current.Driver)
                 report = CompatibilityCheck.Run(api, _dllPath);
             return (api.GetVsr(), api.GetHdr(), null, report);
         }
@@ -224,7 +224,7 @@ internal sealed class TrayApp : ApplicationContext
             {
                 try
                 {
-                    NvCplApi api = _api ??= new NvCplApi(_dllPath);
+                    NvCplApi api = _api ??= new NvCplApi(_dllPath, Log.Info);
                     // Before the first change RtxVideoTray ever makes, keep the user's own settings for
                     // "Restore original settings". If that fails, nothing is written.
                     if (!SettingsBackup.Exists)

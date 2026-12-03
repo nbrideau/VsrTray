@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The NVIDIA calls are now a separate class library, `RtxVideo` (`src/RtxVideo`), so other programs can control VSR and RTX HDR without the tray app. It contains `NvCplApi`, `NvidiaVersions` (driver, NVIDIA app and `NvCpl.dll` versions) and `TestedBuilds`, with XML docs and a README; `dotnet pack src/RtxVideo` builds a NuGet package. The tray app moved to `src/RtxVideoTray` and references it. No change in behaviour
+- Build: the solution file is `RtxVideoTray.slnx`; publish the exe with `dotnet publish src/RtxVideoTray -c Release -p:PublishProfile=win-x64` (still writes `bin\publish\RtxVideoTray.exe`)
+
 - Targets .NET 10 (LTS, supported to November 2028) instead of .NET 9, whose support ended on 2026-11-10
 - Release build is one self-contained `RtxVideoTray.exe` (about 50 MB) that needs no .NET install: `dotnet publish -c Release -p:PublishProfile=win-x64`
 - Log file in `%LOCALAPPDATA%\RtxVideoTray`: startup checks, every setting write with its value before and after and each return code, and errors. Lines are written before each native call, so the log shows the last call if `NvCpl.dll` crashes the process

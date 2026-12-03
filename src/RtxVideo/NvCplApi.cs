@@ -1,16 +1,20 @@
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
 
-namespace RtxVideoTray;
+namespace RtxVideo;
 
-internal sealed class NvCplException(string message) : Exception(message);
+/// <summary>A call into NvCpl.dll failed, or NvCpl.dll could not be found or initialized.</summary>
+public sealed class NvCplException(string message) : Exception(message);
 
-/// <param name="Value">0 = Off, 1-4 = quality level, 5 = Auto.</param>
+/// <summary>RTX Video Super Resolution as NvCpl.dll reports it.</summary>
+/// <param name="Supported">Whether this GPU and driver offer VSR.</param>
+/// <param name="Value">0 = Off, 1-4 = quality level, 5 = Auto (<see cref="NvCplApi.VsrAuto"/>).</param>
 /// <param name="Status">Setting 0x316. Observed nonzero (4) while VSR was processing video and 0 otherwise.
 /// The UI's enum maps 1-4 to the quality levels, so the value being the level in use is inferred.</param>
 /// <param name="Indicator">"Show status indicator of video": bit 0x100 of setting 0x330.</param>
-internal sealed record VsrState(bool Supported, int Value, int Status, bool Indicator)
+public sealed record VsrState(bool Supported, int Value, int Status, bool Indicator)
 {
+    /// <summary>VSR is on at any quality (<see cref="Value"/> is not 0).</summary>
     public bool Enabled => Value != 0;
 }
 
@@ -19,28 +23,46 @@ internal sealed record VsrState(bool Supported, int Value, int Status, bool Indi
 /// <param name="MiddleGray">Nits, 10-100.</param>
 /// <param name="Contrast">Percent, -100 to 100 (stored +100).</param>
 /// <param name="Saturation">Percent, -100 to 100 (stored +100).</param>
-internal sealed record HdrLevels(int PeakBrightness, int MiddleGray, int Contrast, int Saturation);
+public sealed record HdrLevels(int PeakBrightness, int MiddleGray, int Contrast, int Saturation);
 
+/// <summary>RTX HDR as NvCpl.dll reports it.</summary>
+/// <param name="Supported">Whether this GPU, driver and display offer RTX HDR.</param>
+/// <param name="Enabled">Whether RTX HDR is on.</param>
 /// <param name="ErrorCode">Dword 2 of 0x318, read as the UI's HdrErrorCodeInfo (inferred).</param>
 /// <param name="Status">Setting 0x319; nonzero is assumed to mean RTX HDR is processing video right now.</param>
+/// <param name="Levels">The slider values.</param>
+/// <param name="PeakMin">Lowest peak brightness the display allows, in nits.</param>
+/// <param name="PeakMax">Highest peak brightness the display allows, in nits.</param>
 /// <param name="Indicator">"Show status indicator of video": bit 0x001 of setting 0x330.</param>
-internal sealed record HdrState(bool Supported, bool Enabled, int ErrorCode, int Status,
+public sealed record HdrState(bool Supported, bool Enabled, int ErrorCode, int Status,
     HdrLevels Levels, int PeakMin, int PeakMax, bool Indicator);
 
-/// <summary>The values RtxVideoTray can change, as they were before it first changed any of them.</summary>
-internal sealed record SettingsSnapshot(bool VsrSupported, int VsrValue, bool VsrIndicator,
+/// <summary>Every value <see cref="NvCplApi"/> can change, as read by <see cref="NvCplApi.Snapshot"/>.</summary>
+/// <param name="VsrSupported">Whether VSR was supported when the snapshot was taken.</param>
+/// <param name="VsrValue">See <see cref="VsrState.Value"/>.</param>
+/// <param name="VsrIndicator">See <see cref="VsrState.Indicator"/>.</param>
+/// <param name="HdrSupported">Whether RTX HDR was supported when the snapshot was taken.</param>
+/// <param name="HdrEnabled">See <see cref="HdrState.Enabled"/>.</param>
+/// <param name="HdrLevels">See <see cref="HdrState.Levels"/>.</param>
+/// <param name="HdrIndicator">See <see cref="HdrState.Indicator"/>.</param>
+public sealed record SettingsSnapshot(bool VsrSupported, int VsrValue, bool VsrIndicator,
     bool HdrSupported, bool HdrEnabled, HdrLevels HdrLevels, bool HdrIndicator);
 
-/// <summary>One setting read raw for the diagnostics text.</summary>
-internal sealed record RawSetting(uint Id, int Size, int ReturnCode, int[] Dwords);
+/// <summary>One setting read raw, for diagnostics.</summary>
+/// <param name="Id">The NvCpl setting ID.</param>
+/// <param name="Size">Bytes requested.</param>
+/// <param name="ReturnCode">NvCplApiGetSetting's return code; 0 is success.</param>
+/// <param name="Dwords">The value as 32-bit integers; empty if the read failed.</param>
+public sealed record RawSetting(uint Id, int Size, int ReturnCode, int[] Dwords);
 
 /// <summary>
 /// Thin wrapper over the NVIDIA app's NvCpl.dll, using the calls the app's own
 /// NvCplDisplayPlugin makes (observed with Frida on NVIDIA app 11.0.9.585).
-/// Undocumented and unsupported by NVIDIA: IDs and layouts may change with app updates.
-/// Not thread-safe; callers serialize access.
+/// Undocumented and unsupported by NVIDIA: IDs and layouts may change with app updates, so check
+/// <see cref="TestedBuilds"/> and <see cref="SelfTest"/> before writing.
+/// Not thread-safe: use one instance from one thread at a time. Needs a 64-bit process.
 /// </summary>
-internal sealed class NvCplApi : IDisposable
+public sealed class NvCplApi : IDisposable
 {
     private const uint SystemScope = 1;          // first argument the plugin always passes
     private const uint VsrInfo = 0x315;          // 20 bytes: [0]=supported, [1]=value
@@ -53,12 +75,17 @@ internal sealed class NvCplApi : IDisposable
     private const int HdrIndicatorBit = 0x001;
     private const int BufferSize = 64;
 
+    /// <summary>The <see cref="VsrState.Value"/> for "Auto" quality.</summary>
     public const int VsrAuto = 5;
 
     // Slider limits and offset, from the NVIDIA app's web UI (www\main.*.js, module 75831).
+    /// <summary>Lowest RTX HDR middle grey, in nits.</summary>
     public const int MiddleGrayMin = 10;
+    /// <summary>Highest RTX HDR middle grey, in nits.</summary>
     public const int MiddleGrayMax = 100;
+    /// <summary>Lowest RTX HDR contrast and saturation, in percent.</summary>
     public const int PercentMin = -100;
+    /// <summary>Highest RTX HDR contrast and saturation, in percent.</summary>
     public const int PercentMax = 100;
     private const int PercentOffset = 100;
 
@@ -79,6 +106,7 @@ internal sealed class NvCplApi : IDisposable
     private readonly IntPtr _target = Marshal.AllocHGlobal(BufferSize);   // all zero = global target
     private readonly IntPtr _buffer = Marshal.AllocHGlobal(BufferSize);
     private readonly IntPtr _initBuffer = Marshal.AllocHGlobal(BufferSize);
+    private readonly Action<string>? _log;
     private bool _initialized;
     private bool _disposed;
 
@@ -88,6 +116,7 @@ internal sealed class NvCplApi : IDisposable
 
     private const string NvAppKey = @"SOFTWARE\NVIDIA Corporation\Global\NvApp";
 
+    /// <summary>Where the NVIDIA app installs NvCpl.dll by default.</summary>
     public static string DefaultPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
         "NVIDIA Corporation", "NVIDIA app", "NvCpl", "NvCpl.dll");
@@ -114,13 +143,24 @@ internal sealed class NvCplApi : IDisposable
         return DefaultPath;
     }
 
-    public NvCplApi(string dllPath)
+    /// <summary>
+    /// Loads NvCpl.dll. Nothing is read or written until the first call. Use the NVIDIA app's copy
+    /// (<see cref="ResolvePath"/>), not System32\nvcpl.dll, which lacks the RTX Video settings.
+    /// </summary>
+    /// <param name="dllPath">Full path to the NVIDIA app's NvCpl.dll.</param>
+    /// <param name="log">Optional log callback. It gets every write with its before and after values, and each
+    /// Init/Execute/Close, before the native call is made, so a log flushed per line shows the last call even if
+    /// NvCpl.dll crashes the process. Reads are not logged.</param>
+    public NvCplApi(string dllPath, Action<string>? log = null)
     {
+        if (!Environment.Is64BitProcess)
+            throw new NvCplException("NvCpl.dll is 64-bit only; run this process as x64.");
         if (!File.Exists(dllPath))
             throw new NvCplException($"NvCpl.dll not found at {dllPath}. Is the NVIDIA app installed?");
+        _log = log;
 
         // NvCpl.dll loads companions from its own folder.
-        Log.Info($"Loading {dllPath}");
+        Log($"Loading {dllPath}");
         SetDllDirectory(Path.GetDirectoryName(dllPath));
         try { _library = NativeLibrary.Load(dllPath); }
         finally { SetDllDirectory(null); }
@@ -132,6 +172,8 @@ internal sealed class NvCplApi : IDisposable
         _execute = Export<ExecuteFn>("NvCplApiExecute");
     }
 
+    /// <summary>Reads the current VSR state.</summary>
+    /// <exception cref="NvCplException">A read failed.</exception>
     public VsrState GetVsr()
     {
         int[] info = Read(VsrInfo, 20);
@@ -141,6 +183,9 @@ internal sealed class NvCplApi : IDisposable
         return new VsrState(info[0] != 0, value, status, (flags & VsrIndicatorBit) != 0);
     }
 
+    /// <summary>Sets VSR: 0 = Off, 1-4 = quality level, <see cref="VsrAuto"/> = Auto. Applied immediately.</summary>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="value"/> is not 0-5.</exception>
+    /// <exception cref="NvCplException">The write failed.</exception>
     public void SetVsr(int value)
     {
         if (value is < 0 or > VsrAuto)
@@ -149,6 +194,8 @@ internal sealed class NvCplApi : IDisposable
         Commit();
     }
 
+    /// <summary>Reads the current RTX HDR state.</summary>
+    /// <exception cref="NvCplException">A read failed.</exception>
     public HdrState GetHdr()
     {
         int[] info = Read(HdrInfo, 48);
@@ -160,7 +207,7 @@ internal sealed class NvCplApi : IDisposable
     }
 
     /// <summary>
-    /// Read-only check that every setting RtxVideoTray writes still reads back in the layout recorded in
+    /// Read-only check that every setting this class writes still reads back in the layout recorded in
     /// docs/NVCPL-API.md. Only observed facts are checked, not inferred meanings. Returns the problems found;
     /// an empty list means the layouts look right. Throws if the API can't be initialized at all.
     /// </summary>
@@ -257,12 +304,12 @@ internal sealed class NvCplApi : IDisposable
     }
 
     /// <summary>
-    /// Writes back a snapshot, through the same calls the menu and settings window use. A feature that isn't
+    /// Writes back a snapshot, through the public setters. A feature that isn't
     /// supported now, or wasn't when the snapshot was taken, is skipped. Other bits of 0x330 are left as they are.
     /// </summary>
     public void Restore(SettingsSnapshot s)
     {
-        Log.Info($"Restoring {s}");
+        Log($"Restoring {s}");
         if (s.VsrSupported && GetVsr().Supported)
         {
             SetVsr(s.VsrValue);
@@ -276,7 +323,7 @@ internal sealed class NvCplApi : IDisposable
         }
     }
 
-    /// <summary>Every known setting, read raw, for the diagnostics text. Never throws for a failed read.</summary>
+    /// <summary>Every known setting, read raw, for diagnostics. Never throws for a failed read.</summary>
     public IReadOnlyList<RawSetting> ReadAllRaw()
     {
         EnsureInitialized();
@@ -323,21 +370,21 @@ internal sealed class NvCplApi : IDisposable
     {
         // Logged before the call, so the log shows the write even if NvCpl.dll crashes during it.
         int[] before = Read(settingId, dwords.Length * 4);
-        Log.Info($"Set 0x{settingId:x}: [{string.Join(", ", before)}] -> [{string.Join(", ", dwords)}]");
+        Log($"Set 0x{settingId:x}: [{string.Join(", ", before)}] -> [{string.Join(", ", dwords)}]");
         Zero(_target);
         Zero(_buffer);
         Marshal.Copy(dwords, 0, _buffer, dwords.Length);
         int rc = _setSetting(SystemScope, _target, settingId, _buffer, (uint)(dwords.Length * 4));
-        Log.Info($"Set 0x{settingId:x} rc={rc}");
+        Log($"Set 0x{settingId:x} rc={rc}");
         Check(rc, "writing", settingId);
     }
 
     // Same call the NVIDIA app makes when you click Apply.
     private void Commit()
     {
-        Log.Info("Execute");
+        Log("Execute");
         int rc = _execute(0x10000, 0, 0xFFFFFFFF, 0x181);
-        Log.Info($"Execute rc={rc}");
+        Log($"Execute rc={rc}");
         Check(rc, "applying", 0);
     }
 
@@ -347,9 +394,9 @@ internal sealed class NvCplApi : IDisposable
         if (_initialized)
             return;
         Zero(_initBuffer);
-        Log.Info("NvCplApiInit");
+        Log("NvCplApiInit");
         int rc = _init(IntPtr.Zero, IntPtr.Zero, _initBuffer, IntPtr.Zero);
-        Log.Info($"NvCplApiInit rc={rc}");
+        Log($"NvCplApiInit rc={rc}");
         if (rc != 0)
             throw new NvCplException($"NvCplApiInit failed (error {rc}). Is the NVIDIA display service running?");
         _initialized = true;
@@ -362,7 +409,7 @@ internal sealed class NvCplApi : IDisposable
         // Re-initialize on the next call, in case the driver or service restarted.
         Reset();
         string what = settingId == 0 ? "changes" : $"setting 0x{settingId:x}";
-        Log.Warn($"NvCpl error {rc} while {action} {what}");
+        Log($"NvCpl error {rc} while {action} {what}");
         throw new NvCplException($"NvCpl error {rc} while {action} {what}.");
     }
 
@@ -370,16 +417,19 @@ internal sealed class NvCplApi : IDisposable
     {
         if (!_initialized)
             return;
-        Log.Info("NvCplApiClose");
+        Log("NvCplApiClose");
         _close(IntPtr.Zero);
         _initialized = false;
     }
+
+    private void Log(string message) => _log?.Invoke(message);
 
     private T Export<T>(string name) where T : Delegate =>
         Marshal.GetDelegateForFunctionPointer<T>(NativeLibrary.GetExport(_library, name));
 
     private static void Zero(IntPtr p) => Marshal.Copy(new byte[BufferSize], 0, p, BufferSize);
 
+    /// <summary>Closes the NvCpl API session. NvCpl.dll itself stays loaded in the process.</summary>
     public void Dispose()
     {
         if (_disposed)

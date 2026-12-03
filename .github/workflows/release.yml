@@ -21,7 +21,7 @@ jobs:
         shell: pwsh
         run: |
           $version = '${{ github.ref_name }}'.TrimStart('v')
-          dotnet publish -c Release -p:PublishProfile=win-x64 -p:Version=$version
+          dotnet publish src/RtxVideoTray -c Release -p:PublishProfile=win-x64 -p:Version=$version
       - name: Hash
         id: hash
         shell: pwsh

@@ -15,7 +15,7 @@ internal static class Diagnostics
         sb.AppendLine($"RtxVideoTray: {AppVersion}");
         sb.AppendLine($"Windows: {Environment.OSVersion.Version} ({RuntimeInformation.OSArchitecture}), .NET {Environment.Version}");
 
-        NvidiaVersions v = CompatibilityCheck.Collect(dllPath);
+        NvidiaVersions v = NvidiaVersions.Collect(dllPath);
         sb.AppendLine($"GPU: {v.Gpu ?? "unknown"}");
         sb.AppendLine($"Driver: {v.Driver ?? "unknown"}");
         sb.AppendLine($"NVIDIA app: {v.App ?? "unknown"}");

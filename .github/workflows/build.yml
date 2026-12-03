@@ -19,4 +19,6 @@ jobs:
       - name: Build
         run: dotnet build -c Release -warnaserror
       - name: Publish single-file exe
-        run: dotnet publish -c Release -p:PublishProfile=win-x64
+        run: dotnet publish src/RtxVideoTray -c Release -p:PublishProfile=win-x64
+      - name: Pack the library
+        run: dotnet pack src/RtxVideo -c Release -o bin/pack
