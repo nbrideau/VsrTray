@@ -30,7 +30,7 @@ There are no unit tests. The API needs real NVIDIA hardware and the NVIDIA app, 
 `src/RtxVideoTray/` is the app (it has a global `using RtxVideo;`):
 
 - `CompatibilityCheck.cs`: startup defence. Compares `NvidiaVersions` with `TestedBuilds` and with the last run (`HKCU\Software\RtxVideoTray`), and runs `NvCplApi.SelfTest` (read-only layout checks). `TrayApp` blocks all writes until it passes, or until the user accepts an untested `NvCpl.dll`. A self-test failure always blocks writes.
-- `TrayApp.cs`: `ApplicationContext` with the `NotifyIcon`, menu, 3 s poll timer, icon drawing and the startup Run-key entry. Owns the state and the remembered VSR quality, and passes both to the settings flyout; every write goes through `ChangeAsync`.
+- `TrayApp.cs`: `ApplicationContext` with the `NotifyIcon`, menu, 3 s poll timer, icon drawing and the startup Run-key entry. Owns the state and the remembered VSR quality (saved as `VsrQuality` in `HKCU\Software\RtxVideoTray`), and passes both to the settings flyout; every write goes through `ChangeAsync`.
 - `SettingsForm.cs`: the settings flyout opened by left-clicking the icon. It never calls `NvCplApi` directly; it gets callbacks from `TrayApp`. `ShowState` skips a section while the user is changing it (busy counters, `FlatSlider.IsInteracting`) so the poll doesn't undo an edit.
 - `Ui/`: owner-drawn dark-theme controls (`ToggleSwitch`, `FlatSlider`, `FlatCheckBox`) and the `Theme` palette. Sections use a fixed-width `Percent` column: rows docked to fill report their current width as preferred, so an auto-sized column only grows.
 - `Program.cs`: single-instance mutex, entry point, and the unhandled-exception handlers (log + dialog).

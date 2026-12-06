@@ -28,7 +28,7 @@ NVIDIA doesn't publish an API for these settings. RtxVideoTray calls the same in
 
   <img src="docs/images/menu.png" width="240" alt="The tray menu">
 
-  - **Super Resolution**: toggles on/off. Turning it back on restores the last quality level (Auto by default).
+  - **Super Resolution**: toggles on/off. Turning it back on restores the last quality level (Auto by default), also after a restart.
   - **RTX HDR**: toggles on/off. Peak brightness, middle grey, contrast and saturation are kept.
   - **Settings…**, **Refresh**, **Start with Windows** (per-user `HKCU\...\Run` entry, no admin needed).
   - **Restore original settings…**: puts back Super Resolution, RTX HDR and the status indicators as they were before RtxVideoTray first changed anything. RtxVideoTray saves them just before its first change.

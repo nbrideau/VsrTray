@@ -11,6 +11,8 @@ internal sealed class TrayApp : ApplicationContext
 {
     private const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string RunValueName = "RtxVideoTray";
+    private const string StateKeyPath = @"Software\RtxVideoTray";
+    private const string VsrQualityValueName = "VsrQuality";
     private const string ReleasesUrl = "https://github.com/nbrideau/RtxVideoTray/releases";
     private const string UpdateBalloonTitle = "RtxVideoTray update available";
     private static readonly Color OnColor = Color.FromArgb(0x76, 0xB9, 0x00);
@@ -43,7 +45,7 @@ internal sealed class TrayApp : ApplicationContext
     private string? _updateError;      // the last check's error, so an offline machine logs it once
     private bool _writesAllowed;       // false until the compatibility check passes or the user accepts
     private bool _compatDialogOpen;
-    private int _vsrOnValue = NvCplApi.VsrAuto;   // quality restored when VSR is toggled back on
+    private int _vsrOnValue = LoadVsrQuality();   // quality restored when VSR is toggled back on; kept across restarts
     private SettingsForm? _settings;
     private long _settingsHiddenAt;
     private string? _iconKey;
@@ -415,7 +417,7 @@ internal sealed class TrayApp : ApplicationContext
 
     private Task SetVsrQualityAsync(int value)
     {
-        _vsrOnValue = value;
+        RememberVsrQuality(value);
         if (_vsr is not { Supported: true, Enabled: true })
             return Task.CompletedTask;   // remembered for the next time VSR is turned on
         return ChangeAsync(api => api.SetVsr(value));
@@ -469,7 +471,7 @@ internal sealed class TrayApp : ApplicationContext
     private void UpdateUi()
     {
         if (_vsr is { Enabled: true } current)
-            _vsrOnValue = current.Value;
+            RememberVsrQuality(current.Value);   // also picks up a quality chosen in the NVIDIA app
         if (_settings is { Visible: true })
             _settings.ShowState(_vsr, _hdr, _error, _vsrOnValue, !_writesAllowed, ReadOnlyNotice);
 
@@ -540,6 +542,28 @@ internal sealed class TrayApp : ApplicationContext
         using var font = new Font("Segoe UI", 17, FontStyle.Bold, GraphicsUnit.Pixel);
         using var format = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
         g.DrawString(letter, font, Brushes.White, area, format);
+    }
+
+    private static int LoadVsrQuality()
+    {
+        using RegistryKey? key = Registry.CurrentUser.OpenSubKey(StateKeyPath);
+        return key?.GetValue(VsrQualityValueName) is int v && v is >= 1 and <= NvCplApi.VsrAuto ? v : NvCplApi.VsrAuto;
+    }
+
+    private void RememberVsrQuality(int value)
+    {
+        if (value is < 1 or > NvCplApi.VsrAuto || value == _vsrOnValue)
+            return;
+        _vsrOnValue = value;
+        try
+        {
+            using RegistryKey key = Registry.CurrentUser.CreateSubKey(StateKeyPath);
+            key.SetValue(VsrQualityValueName, value, RegistryValueKind.DWord);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            Log.Warn($"Couldn't save the VSR quality: {ex.Message}");   // still remembered until exit
+        }
     }
 
     private static bool IsStartWithWindows()
