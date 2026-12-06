@@ -7,8 +7,8 @@ Decided 2026-12-06: this is a small convenience app, so the hardware testing don
 - [x] Name: **VSR Tray** (decided 2026-12-06). Identifiers use `VsrTray` (exe, namespace, registry, log folder, repo URL). The `RtxVideo` library keeps its name for now.
 - [x] README: beta note, Known limitations section; "NVIDIA app updates" wording confirmed by the user.
 - [x] CHANGELOG "0.3.0 beta"; `Version` 0.3.0.
-- [ ] Rename the GitHub repository to `VsrTray` (`gh repo rename VsrTray`; GitHub redirects the old URL). The update check and README already point at the new name.
-- [ ] Make the repository public: `gh repo edit --visibility public --accept-visibility-change-consequences`.
+- [x] Rename the GitHub repository to `VsrTray` (done 2026-12-06) (`gh repo rename VsrTray`; GitHub redirects the old URL). The update check and README already point at the new name.
+- [x] Make the repository public (done 2026-12-06): `gh repo edit --visibility public --accept-visibility-change-consequences`.
 - [ ] Tag and push `v0.3.0`. The release workflow makes a draft; check the exe and hash, then publish it as a normal release, **not** a prerelease (the update check reads `/releases/latest`, which skips prereleases). Put "beta" in the title, not the tag: `v0.3.0-beta.1` parses as 0.3.0, so the final 0.3.0 would not show as an update.
 - [ ] Smoke test: download the exe from the release, run it, and click "Check for updates" (should say it's up to date).
 
