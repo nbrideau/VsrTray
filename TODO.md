@@ -5,7 +5,7 @@
 Decided 2026-12-06: this is a small convenience app, so the hardware testing done so far (test plan parts 0–9, causal test 18/18, every result matching the NVIDIA app) is enough for a public beta. The public beta stands in for the private beta on other hardware. Everything that was a "release blocker" and isn't on this list moved to "After the beta".
 
 - [x] Name: **VSR Tray** (decided 2026-12-06). Identifiers use `VsrTray` (exe, namespace, registry, log folder, repo URL). The `RtxVideo` library keeps its name for now.
-- [x] README: beta note, Known limitations section. Still to do: the user confirms the "NVIDIA app updates" wording.
+- [x] README: beta note, Known limitations section; "NVIDIA app updates" wording confirmed by the user.
 - [x] CHANGELOG "0.3.0 beta"; `Version` 0.3.0.
 - [ ] Rename the GitHub repository to `VsrTray` (`gh repo rename VsrTray`; GitHub redirects the old URL). The update check and README already point at the new name.
 - [ ] Make the repository public: `gh repo edit --visibility public --accept-visibility-change-consequences`.
