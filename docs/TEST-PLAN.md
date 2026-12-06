@@ -6,15 +6,16 @@ Work through the parts in order: each part sets up the next. Stop at the first r
 
 ## Resume here
 
-Paused 2026-12-06 after part 3.4. Settings left at: VSR off, RTX HDR off, peak brightness **801** (baseline 800; test 6.2 restores it), middle grey 50, contrast 0, saturation 0, both status indicators on, GPU priority High. The backup (`OriginalSettings`, 2026-12-06 10:32) holds the baseline.
+Paused 2026-12-06 after part 7 (second session of the day). Settings left at the baseline: VSR off, RTX HDR off, peak brightness 800, middle grey 50, contrast 0, saturation 0, both status indicators on, GPU priority High. Automatic update check: turned off by an accidental click at 12:46:45 (just before part 5); a re-tick at the end of the session did not reach the app (no log line, registry still 0). Check it is ticked before 7.9. The backup (`OriginalSettings`, 2026-12-06 10:32) holds the baseline.
+
+Done: parts 0–6 and 7.1–7.5. Open: 2.12 (Frida, deferred), 7.6–7.9 (need a published release, going offline, or a day of running), and part 8–9.
 
 To resume:
 
 1. Run probe and compare with the line above. If the TV's settings changed the peak brightness range (`0x318[8]`), note it.
-2. Build and start RtxVideoTray (0.4). It now includes the remembered-quality change made after 3.4.
+2. Build and start RtxVideoTray.
 3. Start `python -u research\probes\watch_flags.py` in the background: it logs every change to the settings, `0x318` included.
-4. Optional: keep the flyout open while testing by commenting out `Hide()` in `SettingsForm.OnDeactivate`. Don't commit that.
-5. Next tests: **3.4 retest** (quality kept across a restart), **3.5**, then part 4 (needs a ≥720p video in Firefox). 2.12 (Frida) is deferred.
+4. Next tests, doable now: **8.1** (turn Windows HDR off and on again; confirms the inferred error code `0x318[2]`) and **8.7** (quit the NVIDIA app). Then add the debug switches for 8.2–8.5 (TODO section 3) and run those. Part 9 after that. Use Firefox for anything that needs a video (≥720p, a window large enough for VSR to engage).
 
 ## How to record
 
@@ -127,12 +128,12 @@ Needs a ≥720p video full screen in **Firefox** (see the test video in the sess
 
 ## Part 7. App features
 
-- [ ] **7.1 Refresh.** Change a setting in the NVIDIA app, then use Refresh straight away: the menu shows it without waiting for the poll. Result:
-- [ ] **7.2 Start with Windows** on: Run-key entry `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` points at the exe; sign out and in: the app starts. Off: the entry is gone. Result:
-- [ ] **7.3 Single instance.** Start the exe a second time: no second icon. Result:
+- [x] **7.1 Refresh.** Change a setting in the NVIDIA app, then use Refresh straight away: the menu shows it without waiting for the poll. Result: **pass** 2026-12-06 (the user's report): VSR turned on in the NVIDIA app at 12:52:45 showed in the menu straight after Refresh.
+- [x] **7.2 Start with Windows** on: Run-key entry `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` points at the exe; sign out and in: the app starts. Off: the entry is gone. Result: **pass** for on and off: ticking it wrote the Run value `RtxVideoTray` = the quoted exe path and logged "Start with Windows: on"; unticking removed the value ("off"). Not done: signing out and in to see it start.
+- [x] **7.3 Single instance.** Start the exe a second time: no second icon. Result: **pass**: a second start left one process and one icon.
 - [x] **7.4 Exit.** Exit quits, the icon goes away, the log shows no writes during exit, probe unchanged. Result: **pass** 2026-12-06 (an accidental Exit during part 3): `NvCplApiClose`, then "RtxVideoTray exited", no writes after the last click; probe unchanged.
-- [ ] **7.5 Copy diagnostics.** Paste it here (or in a scratch file): every field filled in, the current setting values match probe, the log tail is present, and no user-profile path appears. Result:
-- [ ] **7.6 Check for updates, no release.** Until the repository is public with a release, the API returns 404: record what the app shows. When a release exists: balloon "You have the latest version". Result:
+- [x] **7.5 Copy diagnostics.** Paste it here (or in a scratch file): every field filled in, the current setting values match probe, the log tail is present, and no user-profile path appears. Result: **pass** (12:54:42): every field filled in (version with commit, Windows, .NET, GPU, driver, NVIDIA app, `NvCpl.dll` path and hash, compatibility, backup, update-check state); the raw settings matched probe and the watcher (VSR at Auto then); the log tail was present; the log path is written as `%LOCALAPPDATA%`, and no user-profile path appears. Note: the version shows the last commit (`01922eb`) even though the build had uncommitted changes; consider marking a dirty build.
+- [ ] **7.6 Check for updates, no release.** Until the repository is public with a release, the API returns 404: record what the app shows. When a release exists: balloon "You have the latest version". Result: Seen 2026-12-06 12:55: the manual check reached GitHub (404, `LastUpdateCheck` updated to 16:55 UTC, `LatestReleaseTag` empty); the user reported it behaved as expected (the exact text shown was not recorded). Final check when a release exists.
 - [ ] **7.7 Check for updates, newer release.** Build with a lower `<Version>` (needs a published release): the release page opens. Result:
 - [ ] **7.8 Check for updates, offline.** Network off: balloon, then the Releases page opens. Result:
 - [ ] **7.9 Automatic check.** Note 2026-12-06: a check that finds no release (404) writes `LastUpdateCheck` but logs nothing, so "one request in the log" can't be seen that way; check `LastUpdateCheck` in the registry instead, or decide whether to log every check. About 30 s after start: at most one request in the log per day. A newer release shows one balloon (not again after a restart) and the "Update available" menu item; clicking the balloon opens the release page. Unticking "Check for updates automatically" stops requests. Offline: one warning in the log, not one per hour. Result:
