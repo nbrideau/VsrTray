@@ -9,8 +9,8 @@ public sealed class NvCplException(string message) : Exception(message);
 /// <summary>RTX Video Super Resolution as NvCpl.dll reports it.</summary>
 /// <param name="Supported">Whether this GPU and driver offer VSR.</param>
 /// <param name="Value">0 = Off, 1-4 = quality level, 5 = Auto (<see cref="NvCplApi.VsrAuto"/>).</param>
-/// <param name="Status">Setting 0x316. Observed nonzero (4) while VSR was processing video and 0 otherwise.
-/// The UI's enum maps 1-4 to the quality levels, so the value being the level in use is inferred.</param>
+/// <param name="Status">Setting 0x316: 0 while VSR is not processing video, otherwise the quality level in use
+/// (1-4; under Auto, the level Auto picked). Observed.</param>
 /// <param name="Indicator">"Show status indicator of video": bit 0x100 of setting 0x330.</param>
 public sealed record VsrState(bool Supported, int Value, int Status, bool Indicator)
 {
@@ -29,7 +29,7 @@ public sealed record HdrLevels(int PeakBrightness, int MiddleGray, int Contrast,
 /// <param name="Supported">Whether this GPU, driver and display offer RTX HDR.</param>
 /// <param name="Enabled">Whether RTX HDR is on.</param>
 /// <param name="ErrorCode">Dword 2 of 0x318, read as the UI's HdrErrorCodeInfo (inferred).</param>
-/// <param name="Status">Setting 0x319; nonzero is assumed to mean RTX HDR is processing video right now.</param>
+/// <param name="Status">Setting 0x319: 1 while RTX HDR is processing video, 0 otherwise (observed; no other value seen).</param>
 /// <param name="Levels">The slider values.</param>
 /// <param name="PeakMin">Lowest peak brightness the display allows, in nits.</param>
 /// <param name="PeakMax">Highest peak brightness the display allows, in nits.</param>

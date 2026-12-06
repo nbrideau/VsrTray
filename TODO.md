@@ -49,15 +49,15 @@ A. VSR input-resolution sweep, quality Auto:
 
 B. VSR quality levels:
 
-- [ ] At 720p and at 1080p, set quality 1, 2, 3 and 4 in the NVIDIA app. Does `0x316` equal the quality set? This settles whether `0x316` is "the level in use".
+- [x] At 720p and at 1080p, set quality 1, 2, 3 and 4 in the NVIDIA app. Does `0x316` equal the quality set? This settles whether `0x316` is "the level in use". **Settled 2026-12-06** (test plan 4.3): yes, at 1080p in Firefox, quality set from the flyout; Auto read 4. 720p not repeated.
 - [ ] Record what Auto picks at each resolution from part A (the `0x316` column). Does it depend on the input resolution?
 - [ ] Does GPU power rise with the quality level?
 
 C. Other conditions, 720p and 1080p, Auto:
 
-- [ ] Edge windowed at about half the screen, and in a small window (about 640×360): does VSR engage, and does `0x316` change?
+- [ ] Edge windowed at about half the screen (Firefox windowed engaged VSR, 2026-12-06, test plan 4.2; a tiny Firefox window did not, as there is nothing to upscale), and in a small window (about 640×360): does VSR engage, and does `0x316` change?
 - [ ] Chrome, full screen.
-- [ ] Firefox (version 130 or later), full screen.
+- [x] Firefox (version 130 or later), full screen. Engaged at 1080p, 2026-12-06 (test plan 4.2). The user tests in Firefox from now on and takes Edge as covered.
 - [ ] Edge with "Enhance videos in Microsoft Edge" switched to the other setting.
 - [ ] A local file in the Windows Media Player app (VSR's support outside browsers is unknown; record the result either way).
 
@@ -70,7 +70,7 @@ D. RTX HDR, and both together:
 E. Write-up:
 
 - [ ] Add the measured limits (resolution range, browsers) to the README's known limitations.
-- [ ] Mark `0x316`, `0x319` and `0x315` dword 2 observed or corrected in `docs/NVCPL-API.md`.
+- [ ] Mark `0x316`, `0x319` and `0x315` dword 2 observed or corrected in `docs/NVCPL-API.md`. `0x316` and `0x319` done 2026-12-06; `0x315` dword 2 not watched yet (add it to `watch_flags.py`).
 
 ### 3. Verify every feature and setting by hand
 
@@ -118,6 +118,7 @@ Reviews so far only covered individual changes; nobody has read the whole codeba
 
 - [ ] **Show whether each feature is active, not only on.** A feature can be on but not processing anything; the NVIDIA app shows this as status text next to the setting. RtxVideoTray must show the same distinction, and it must agree with the NVIDIA app's text.
   - Already there (unverified): the flyout's status labels ("Status: Active" / "On, inactive", `SettingsForm.cs`) and the "– active" suffix in the menu and tooltip (`TrayApp.cs`), both from `0x316` (VSR) and `0x319` (HDR), treating nonzero as active. The tray icon shows on/off only.
+  - 2026-12-06 (test plan 4.1–4.3): for VSR, the NVIDIA app shows "Status: Inactive" and "Status: Active", and "Active" lines up exactly with `0x316` nonzero; the flyout, menu and tooltip agreed with it throughout. RTX HDR (4.4): "Active" lines up with `0x319` = 1, and all locations agreed. What's left for this feature: the wording and the icon decision below.
   - Record the NVIDIA app's exact status strings (screenshot) for VSR and RTX HDR: off, on with no video, on and processing, and any other state it shows (for example not supported, or an HDR display error).
   - During a ≥720p playback, compare the NVIDIA app's text with `0x316` and `0x319` (`watch_flags.py`) at each change. If they don't line up, find the setting the NVIDIA app reads for that text (Frida, see `docs/REVERSE-ENGINEERING.md`). Shares its tests with the `0x316`/`0x319` open questions below and release blocker section 2.
   - Then match the wording in the flyout, menu and tooltip to the NVIDIA app's, and decide whether the tray icon should show "active" too (for example a brighter or filled variant).
@@ -132,7 +133,7 @@ Reviews so far only covered individual changes; nobody has read the whole codeba
   - clean-install or roll back the driver
   - 2026-12-02: driver updated to 32.0.16.2147 (NVIDIA app still 11.0.9.585, `NvCplDisplayPlugin.dll` and `NvCpl.dll` hashes unchanged). `probe.py` passes. VSR engagement not retested on this driver yet.
 - [x] `0x32F` read 2 after the driver update, where only 0 had been seen before (UI enum: Low 0, Medium 1, High 2). Unknown whether the update or the user's own changes set it. Still 2 on 32.0.16.2147. Resolved 2026-12-06: `0x32F` is the VSR panel's "GPU priority" (0 Low, 1 Medium, 2 High, observed); it was set to High in the NVIDIA app.
-- [ ] Confirm what `0x316` (VSR status) and `0x319` (HDR status) report during video playback. The "– active" label assumes nonzero means processing; the UI's enum suggests `0x316` holds the level in use (1–4).
+- [x] Confirm what `0x316` (VSR status) and `0x319` (HDR status) report during video playback. `0x316` settled 2026-12-06: 0 when not processing, else the level in use (1–4). `0x319` settled the same day: 1 while RTX HDR processes video, else 0.
 - [ ] Confirm dword 2 of `0x318` is the HDR error code (for example by turning Windows HDR off and running `probe.py`).
 - [ ] Test middle grey, contrast and saturation writes from the settings window (peak brightness is confirmed).
 - [ ] Capture an RTX HDR slider change in the NVIDIA app and compare it with what `SetHdrLevels` writes.
