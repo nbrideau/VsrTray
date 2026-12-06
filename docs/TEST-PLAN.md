@@ -6,16 +6,16 @@ Work through the parts in order: each part sets up the next. Stop at the first r
 
 ## Resume here
 
-Paused 2026-12-06 after part 8 and 9.2–9.5 (third session of the day). Settings left at the baseline: VSR off, RTX HDR off, peak brightness 800, middle grey 50, contrast 0, saturation 0, both status indicators on, GPU priority High. Automatic update check: turned off by an accidental click at 12:46:45 (just before part 5); a re-tick at the end of the session did not reach the app (no log line, registry still 0). Check it is ticked before 7.9. The backup (`OriginalSettings`, 2026-12-06 10:32) holds the baseline.
+Paused 2026-12-06 after parts 8 and 9 (third session of the day). Settings left at the baseline: VSR off, RTX HDR off, peak brightness 800, middle grey 50, contrast 0, saturation 0, both status indicators on, GPU priority High. Automatic update check: turned off by an accidental click at 12:46:45 (just before part 5); a re-tick at the end of the session did not reach the app (no log line, registry still 0). Check it is ticked before 7.9. The backup (`OriginalSettings`, 2026-12-06 10:32) holds the baseline.
 
-Done: parts 0–6, 7.1–7.5, 8.1–8.5, 8.7, 9.2, 9.3 and 9.5 (n/a). Open: 2.12 (Frida, deferred), 7.6–7.9 (need a published release, going offline, or a day of running), 8.6 (next driver update), 9.1 (needs a one-off script that writes) and 9.4 (deferred: multi-monitor).
+Done: parts 0–6, 7.1–7.5, 8.1–8.5, 8.7, 9.1–9.3 and 9.5 (n/a). Open: 2.12 (Frida, deferred), 7.6–7.9 (need a published release, going offline, or a day of running), 8.6 (next driver update) and 9.4 (deferred: multi-monitor).
 
 To resume:
 
 1. Run probe and compare with the line above. If the TV's settings changed the peak brightness range (`0x318[8]`), note it.
 2. Build and start RtxVideoTray.
 3. Start `python -u research\probes\watch_flags.py` in the background: it logs every change to the settings, `0x318` included.
-4. Next: **9.1** (write a one-off script: set `0x317` without Execute, read back, Execute, read back; ask before running it). After that only tests that wait on outside events are left (7.6–7.9, 8.6). The Debug build's failure switches are in `src/RtxVideoTray/DebugSwitches.cs` if part 8 needs a rerun.
+4. Nothing left that can run now: 7.6–7.9 and 8.6 wait on outside events (a published release, going offline, a day of running, the next driver update), 9.4 on a second display, 2.12 on Frida. The Debug build's failure switches are in `src/RtxVideoTray/DebugSwitches.cs` if part 8 needs a rerun.
 
 ## How to record
 
@@ -150,7 +150,7 @@ Needs a ≥720p video full screen in **Firefox** (see the test video in the sess
 
 ## Part 9. Remaining inferred API facts
 
-- [ ] **9.1 `SetSetting` stages until `Execute`.** Needs a one-off script: set `0x317` without Execute, read back, then Execute and read back. **Changes live settings.** Result:
+- [x] **9.1 `SetSetting` stages until `Execute`.** Needs a one-off script: set `0x317` without Execute, read back, then Execute and read back. **Changes live settings.** Result: **done, staging not seen** 2026-12-06 (`research/probes/stage_test.py`, user said go; VSR off → Auto → off, no video playing): after SetSetting `0x317` = 5 with no Execute, the script's own read gave 5 (and `0x315[1]` = 5), and the watcher, in a separate process with its own session, saw 5 at 13:44:04, six seconds before Execute at 13:44:10. Execute changed nothing visible. Restored to 0 at 13:44:16, all rc=0. SetSetting takes effect for reads at once; whether VSR would engage on a playing video before Execute is untested. The library keeps calling Execute, as the NVIDIA app does.
 - [x] **9.2 `0x318` dword 3.** Watch it across parts 4 and 8; record any nonzero value. Result: **done** 2026-12-06: 1 while RTX HDR processed video, else 0, always equal to `0x319` (part 4); stayed 0 through part 8. Recorded as observed in `NVCPL-API.md`.
 - [x] **9.3 `0x32F`.** Watch it across parts 2–5; record its values and what was happening. Result: **done** 2026-12-06: identified as the VSR panel's GPU priority (0 Low, 1 Medium, 2 High; see part 1). Stayed 2 (High) through parts 2–8; RtxVideoTray never wrote it.
 - [ ] **9.4 Global target.** With a second display (if one is available): does the all-zero target apply to both? Otherwise n/a. Result: deferred 2026-12-06 (multi-monitor tests set aside by the user for now).

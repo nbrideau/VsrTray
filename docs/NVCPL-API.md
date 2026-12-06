@@ -25,8 +25,8 @@ All functions return `int`, where 0 means success. Windows x64 calling conventio
 | `NvCplApiIsUxdServiceRunning` | `(void* out)` | Writes 1 to `out[0]` when NVIDIA's service is running. **Observed** |
 | `NvCplApiInit` | `(0, 0, void* buf, 0)` | `buf` is a ≥16-byte scratch buffer; Init zeroes `buf+8`. Called once per plugin, so likely reference-counted. **Observed** |
 | `NvCplApiGetSetting` | `(uint32 scope=1, void* target, uint32 id, void* value, uint32 size)` | **Observed** |
-| `NvCplApiSetSetting` | same as Get | Changes are staged until Execute. **Observed** (staging is **inferred**) |
-| `NvCplApiExecute` | `(0x10000, 0, 0xFFFFFFFF, 0x181)` | Commit; the app sends this on *Apply*. **Observed** |
+| `NvCplApiSetSetting` | same as Get | Takes effect for reads at once: a `0x317` write was visible to another process's session before Execute (**observed** 2026-12-06, test plan 9.1). So it does not stage values until Execute, at least as far as reads show. Whether the driver applies the change to video before Execute was not tested (no video was playing) |
+| `NvCplApiExecute` | `(0x10000, 0, 0xFFFFFFFF, 0x181)` | Commit; the app sends this on *Apply*. **Observed**. What it adds is unknown: the value is readable before it (see SetSetting). The library still sends it after every write, as the NVIDIA app does |
 | `NvCplApiClose` | `(0)` | **Observed** |
 
 - **`scope`:** always `1` in every captured call. Meaning **inferred** (system scope).

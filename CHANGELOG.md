@@ -4,6 +4,7 @@
 
 - The last VSR quality level is remembered across restarts (`VsrQuality` in `HKCU\Software\RtxVideoTray`), so turning VSR back on after a restart restores it instead of Auto. A quality chosen in the NVIDIA app counts too
 - Causal test passed (2026-12-06, 1080p in Firefox): no write RtxVideoTray makes stops VSR from engaging, checked by `write_test.py` (18 of 18) and by hand from the app
+- `NvCplApiSetSetting` does not stage until Execute, as had been assumed: a write is readable from another process at once (test plan 9.1, `research/probes/stage_test.py`). Execute is still sent after every write, as the NVIDIA app does
 - An unexpected error that repeats (for example on every 3 s poll) shows its dialog once per run instead of again after every OK, and its repeats are logged as one line each instead of a full stack trace (found by test plan 8.5)
 - Debug builds take switches that fake failures, for testing the failure paths: `--fake-untested`, `--fake-selftest-fail`, `--nvcpl-dir <folder>`, `--throw-in-poll`. Release builds ignore them
 - `0x318` dword 2 observed as the HDR error code: 2 while Windows HDR is off, else 0 (test plan 8.1). Codes 1 (no HDR display) and 3 (Surround on) stay inferred

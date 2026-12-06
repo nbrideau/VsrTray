@@ -47,7 +47,7 @@ There are no unit tests. The API needs real NVIDIA hardware and the NVIDIA app, 
 - **Load the NVIDIA app's `NvCpl\NvCpl.dll`, never `System32\nvcpl.dll`.** The System32 copy lacks the RTX Video settings.
 - **Keep HDR writes non-destructive.** Read `0x318` first and carry over dwords 4–7 (the slider values).
 - **Keep "observed" and "inferred" separate in the docs.** Don't promote an inference (for example the meaning of `0x315` dword 2 or the `0x318` error code) without a capture or a test showing it.
-- **Ask the user before running anything that changes their settings.** `settest_vsr.py`, `write_test.py`, the menu toggles (including "Restore original settings") and every control in the settings flyout change live display settings; `probe.py` and `watch_flags.py` only read.
+- **Ask the user before running anything that changes their settings.** `settest_vsr.py`, `write_test.py`, `stage_test.py`, the menu toggles (including "Restore original settings") and every control in the settings flyout change live display settings; `probe.py` and `watch_flags.py` only read.
 - **Frida work:**
   - Attach to the main `NVIDIA App.exe` (the one with `NvCplDisplayPlugin.dll` loaded).
   - Run Python without `-I` (Frida lives in user site-packages).
