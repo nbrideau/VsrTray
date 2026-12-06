@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The last VSR quality level is remembered across restarts (`VsrQuality` in `HKCU\Software\RtxVideoTray`), so turning VSR back on after a restart restores it instead of Auto. A quality chosen in the NVIDIA app counts too
+- Hardware test plan in `docs/TEST-PLAN.md`; parts 0–3 done on 2026-12-06 (one display, driver 621.47, NVIDIA app 11.0.9.585). Every setting read and written so far matched the NVIDIA app
+- `0x32F` identified: the VSR panel's "GPU priority" (0 Low, 1 Medium, 2 High). RtxVideoTray doesn't read or write it
 - The NVIDIA calls are now a separate class library, `RtxVideo` (`src/RtxVideo`), so other programs can control VSR and RTX HDR without the tray app. It contains `NvCplApi`, `NvidiaVersions` (driver, NVIDIA app and `NvCpl.dll` versions) and `TestedBuilds`, with XML docs and a README; `dotnet pack src/RtxVideo` builds a NuGet package. The tray app moved to `src/RtxVideoTray` and references it. No change in behaviour
 - Build: the solution file is `RtxVideoTray.slnx`; publish the exe with `dotnet publish src/RtxVideoTray -c Release -p:PublishProfile=win-x64` (still writes `bin\publish\RtxVideoTray.exe`)
 

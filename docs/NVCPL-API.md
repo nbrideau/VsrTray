@@ -43,7 +43,7 @@ Names come from strings in `NvCpl.dll`. The mapping from name to ID is **inferre
 | `0x317` | 4 | `VIDEO_SUPER_RESOLUTION_VALUE` | `0` off, `1`–`4` quality, `5` auto. Set and readback **observed** |
 | `0x318` | 48 | `VIDEO_TRUE_HDR_INFO` | See below |
 | `0x319` | 4 | `VIDEO_HDR_STATUS` | Polled by the app while on the Video page; 0 while nothing was playing |
-| `0x32F` | 4 | `VIDEO_SUPER_RESOLUTION_GPU_UTIL` | 0 seen. Set by the app alongside VSR changes; not needed to toggle |
+| `0x32F` | 4 | `VIDEO_SUPER_RESOLUTION_GPU_UTIL` | The VSR panel's "GPU priority": `0` Low, `1` Medium, `2` High. **Observed** 2026-12-06 (user set each in the NVIDIA app while `watch_flags.py` read the value). The UI calls it `SetSuperResolutionGpuUtilization`. Set by the app alongside VSR changes; not needed to toggle |
 | `0x330` | 4 | `VSR_HDR_FLAGS` | Bit flags shared by VSR and HDR. `0x100` = VSR "Show status indicator of video", `0x001` = RTX HDR "Show status indicator of video": both **observed** (2026-11-29, user ticked each checkbox off and on in the NVIDIA app while `research/probes/watch_flags.py` read the value). The web UI also sends `disableVSROnGameLaunch` and `disableHDROnGameLaunch` through the same calls; their bits are unknown. Not needed to toggle VSR or HDR |
 | `0x324`, `0x336` | 4 / 1 | unknown | Read once at app startup |
 
@@ -59,7 +59,7 @@ Names come from strings in `NvCpl.dll`. The mapping from name to ID is **inferre
 | 5 | 50 | 50 | middle grey (nits), slider range 10–100 |
 | 6 | 100 | 100 | contrast: the UI shows this minus 100, slider range −100…100 |
 | 7 | 100 | 100 | saturation: likewise, −100…100 |
-| 8 | 690 | 0 | peak brightness max (read only) |
+| 8 | 690 | 0 | peak brightness max (read only). Depends on the display: 690 on the first test display, 1000 on a new TV (2026-12-06) |
 | 9 | 400 | 0 | peak brightness min (read only) |
 | 10, 11 | 0 | 0 | unused |
 
@@ -91,6 +91,8 @@ RtxVideoTray reads `0x330`, sets or clears only the one indicator bit, writes it
 | --- | --- |
 | VSR | `Set 0x317`, `Set 0x32F`, `Set 0x330`, and about 2 s later `Execute` |
 | HDR | `Set 0x318`, `Set 0x330`, then `Execute` |
+
+HDR sliders: the NVIDIA app applies changes while the slider is dragged, not only on release (`watch_flags.py` saw `0x318[6]` pass through 36, 102, 110, 105, 101, 99, 100 during one drag, 2026-12-06; seen through the values, not a call capture). RtxVideoTray writes once, on release.
 
 RtxVideoTray sends only the value setting and Execute. A VSR toggle verified this way, and the user confirmed both toggles work.
 

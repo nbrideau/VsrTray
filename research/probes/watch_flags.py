@@ -1,7 +1,7 @@
-"""Read-only watcher: prints the known 4-byte RTX Video settings whenever one changes.
+"""Read-only watcher: prints the known RTX Video settings whenever one changes.
 
-Use it to find which bit of 0x330 a checkbox in the NVIDIA app controls: start it,
-then tick and untick the checkbox in the NVIDIA app. Changes nothing.
+Use it to find which bit of 0x330 a checkbox in the NVIDIA app controls, or which dword of 0x318 an HDR
+slider moves: start it, then change the setting in the NVIDIA app. Changes nothing.
     python research/probes/watch_flags.py
 """
 import ctypes
@@ -11,7 +11,9 @@ import time
 from ctypes import c_int32, c_uint32, c_void_p, create_string_buffer
 
 NVCPL_DIR = r"C:\Program Files\NVIDIA Corporation\NVIDIA app\NvCpl"
-IDS = {0x316: "VSR status", 0x317: "VSR value", 0x319: "HDR status", 0x324: "unknown", 0x32F: "VSR GPU util", 0x330: "VSR/HDR flags"}
+# id: (size in bytes, name)
+IDS = {0x316: (4, "VSR status"), 0x317: (4, "VSR value"), 0x318: (48, "HDR info"), 0x319: (4, "HDR status"),
+       0x324: (4, "unknown"), 0x32F: (4, "GPU priority"), 0x330: (4, "VSR/HDR flags")}
 
 
 def main() -> int:
@@ -28,15 +30,25 @@ def main() -> int:
         return 1
 
     target = create_string_buffer(64)
-    last: dict[int, int | None] = {}
+    last: dict[int, object] = {}
     try:
         while True:
-            for sid, name in IDS.items():
+            for sid, (size, name) in IDS.items():
                 buf = create_string_buffer(64)
-                rc = dll.NvCplApiGetSetting(1, target, sid, buf, 4)
-                value = int.from_bytes(buf.raw[:4], "little") if rc == 0 else None
+                rc = dll.NvCplApiGetSetting(1, target, sid, buf, size)
+                if rc != 0:
+                    value = None
+                elif size == 4:
+                    value = int.from_bytes(buf.raw[:4], "little")
+                else:
+                    value = [int.from_bytes(buf.raw[i:i + 4], "little") for i in range(0, size, 4)]
                 if sid not in last or last[sid] != value:
-                    shown = f"0x{value:08x} ({value:032b})" if value is not None else f"rc={rc}"
+                    if value is None:
+                        shown = f"rc={rc}"
+                    elif isinstance(value, int):
+                        shown = f"0x{value:08x} ({value:032b})"
+                    else:
+                        shown = str(value)
                     print(f"{time.strftime('%H:%M:%S')} 0x{sid:03x} {name:14} {shown}", flush=True)
                     last[sid] = value
             time.sleep(0.5)

@@ -76,7 +76,7 @@ E. Write-up:
 
 Some facts in [docs/NVCPL-API.md](docs/NVCPL-API.md) are inferred, and some app features have only been tried once. The step-by-step checklist, with a result line for each test, is [docs/TEST-PLAN.md](docs/TEST-PLAN.md) (written 2026-12-06; it also covers step f of section 1). Done with the user at the machine, using the NVIDIA app as the reference and `probe.py` for readback.
 
-- [ ] Every test in `docs/TEST-PLAN.md` passed or marked n/a with a reason.
+- [ ] Every test in `docs/TEST-PLAN.md` passed or marked n/a with a reason. Progress 2026-12-06: parts 0–3 done except 2.12 (Frida, deferred) and 3.5; every result matched the NVIDIA app. Found and fixed: the update check crashed 30 s after start (`040ce29`); VSR quality now kept across restarts (decided after 3.4). Resume at 3.5: see the top of the test plan.
 - [ ] The debug-only switches parts 8.2–8.5 need (fake untested hash, fake self-test failure, missing `NvCpl.dll`, thrown poll error) added to a debug build.
 
 ### 4. Release engineering
@@ -110,6 +110,9 @@ Reviews so far only covered individual changes; nobody has read the whole codeba
 - [ ] Focus areas: native call safety (buffer sizes, every return code checked, nothing written before `SelfTest` passes), thread safety around `_apiGate`, what happens when the NVIDIA service stops or restarts mid-call, every path that can write a setting, registry handling, resource leaks (icons, GDI handles, timers), and startup and exit order.
 - [ ] Process: Claude reviews one file at a time and lists findings with the line, the failure scenario and a proposed fix. The user checks each finding and decides fix, skip or discuss before any change is made. Record the decisions here.
 - [ ] Do the review after the release-engineering changes in section 4, so it covers the code that ships.
+- Noted for the review (from the test plan):
+  - `TrayApp.SetVsrQualityAsync` has a "remembered for the next time VSR is turned on" branch that the UI can't reach: the flyout disables the quality buttons while VSR is off and the menu has no quality items (test 2.4).
+  - The update-check crash (`040ce29`) came from static initializer order; look for the same pattern elsewhere.
 
 ## Planned features
 
@@ -128,13 +131,13 @@ Reviews so far only covered individual changes; nobody has read the whole codeba
   - reset the NVIDIA app's video settings to defaults, then turn VSR on again
   - clean-install or roll back the driver
   - 2026-12-02: driver updated to 32.0.16.2147 (NVIDIA app still 11.0.9.585, `NvCplDisplayPlugin.dll` and `NvCpl.dll` hashes unchanged). `probe.py` passes. VSR engagement not retested on this driver yet.
-- [ ] `0x32F` read 2 after the driver update, where only 0 had been seen before (UI enum: Low 0, Medium 1, High 2). Unknown whether the update or the user's own changes set it. Still 2 on 32.0.16.2147.
+- [x] `0x32F` read 2 after the driver update, where only 0 had been seen before (UI enum: Low 0, Medium 1, High 2). Unknown whether the update or the user's own changes set it. Still 2 on 32.0.16.2147. Resolved 2026-12-06: `0x32F` is the VSR panel's "GPU priority" (0 Low, 1 Medium, 2 High, observed); it was set to High in the NVIDIA app.
 - [ ] Confirm what `0x316` (VSR status) and `0x319` (HDR status) report during video playback. The "– active" label assumes nonzero means processing; the UI's enum suggests `0x316` holds the level in use (1–4).
 - [ ] Confirm dword 2 of `0x318` is the HDR error code (for example by turning Windows HDR off and running `probe.py`).
 - [ ] Test middle grey, contrast and saturation writes from the settings window (peak brightness is confirmed).
 - [ ] Capture an RTX HDR slider change in the NVIDIA app and compare it with what `SetHdrLevels` writes.
 - [ ] Find the "disable on game launch" bits of `0x330` (the status indicator bits are known: `0x100` VSR, `0x001` HDR). `research/probes/watch_flags.py` shows them changing.
-- [ ] Confirm `0x32F` is GPU utilization, and its value range.
+- [x] Confirm `0x32F` is GPU utilization, and its value range. Done 2026-12-06: it is "GPU priority", 0–2 (test plan 1.11).
 - [ ] Check behaviour when the NVIDIA app is not running (only the service). Reads work: on 2026-12-02 `probe.py` returned rc=0 for Init, every setting and Close with only `NVIDIA Overlay` processes running. Writes untested.
 - [ ] Check multi-GPU / multi-display systems. Only the global target (zero bytes) is used.
 

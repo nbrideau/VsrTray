@@ -4,6 +4,18 @@ A walkthrough of every setting and feature, done together at the machine: the us
 
 Work through the parts in order: each part sets up the next. Stop at the first result that doesn't match and find out why before going on.
 
+## Resume here
+
+Paused 2026-12-06 after part 3.4. Settings left at: VSR off, RTX HDR off, peak brightness **801** (baseline 800; test 6.2 restores it), middle grey 50, contrast 0, saturation 0, both status indicators on, GPU priority High. The backup (`OriginalSettings`, 2026-12-06 10:32) holds the baseline.
+
+To resume:
+
+1. Run probe and compare with the line above. If the TV's settings changed the peak brightness range (`0x318[8]`), note it.
+2. Build and start RtxVideoTray (0.4). It now includes the remembered-quality change made after 3.4.
+3. Start `python -u research\probes\watch_flags.py` in the background: it logs every change to the settings, `0x318` included.
+4. Optional: keep the flyout open while testing by commenting out `Hide()` in `SettingsForm.OnDeactivate`. Don't commit that.
+5. Next tests: **3.4 retest** (quality kept across a restart), **3.5**, then part 4 (needs a ≥720p video in Edge). 2.12 (Frida) is deferred.
+
 ## How to record
 
 - Fill in the `Result:` line of each test: what was seen, and **pass**, **fail** or **n/a** (with the reason).
@@ -49,18 +61,18 @@ Baseline probe output (2026-12-06):
 
 The user changes each setting **in the NVIDIA app** with the settings flyout open. Expected each time: the flyout, the tray menu and the tooltip follow within one poll; probe shows the listed value. This confirms each setting's name-to-ID mapping.
 
-- [ ] **1.1 VSR off.** probe: `0x317` = 0, `0x315[1]` = 0. Flyout toggle off, status "Off". Result:
-- [ ] **1.2 VSR on, Auto.** `0x317` = 5. Flyout toggle on, "Auto" selected. Result:
-- [ ] **1.3 VSR quality 1, 2, 3, 4.** `0x317` = 1, 2, 3, 4 in turn; flyout selects the same button and names it (Very low, Low, Medium, High). Result:
-- [ ] **1.4 VSR "Show status indicator" off and on.** `0x330` bit `0x100` follows; no other bit of `0x330` changes. Flyout checkbox follows. Result:
-- [ ] **1.5 RTX HDR off and on** (Windows HDR on). `0x318[1]` = 0 / 1; dwords 4–7 unchanged. Result:
-- [ ] **1.6 Peak brightness** at its min and max. `0x318[4]` follows; the slider range matches `0x318[9]`–`0x318[8]`. Result:
-- [ ] **1.7 Middle grey** at 10, 100 and a middle value. `0x318[5]` follows. Result:
-- [ ] **1.8 Contrast** at −100, 0, 100. `0x318[6]` = shown value + 100. Result:
-- [ ] **1.9 Saturation** at −100, 0, 100. `0x318[7]` = shown value + 100. Result:
-- [ ] **1.10 HDR "Show status indicator" off and on.** `0x330` bit `0x001` follows; no other bit changes. Result:
-- [ ] **1.11 GPU priority** (seen on the NVIDIA app's VSR panel, 2026-12-06; was High with `0x32F` = 2). Set Low, Medium, High: does `0x32F` read 0, 1, 2? This would replace the inferred "GPU utilization" name in `docs/NVCPL-API.md`. Note whether RtxVideoTray should show or carry this setting. Result:
-- [ ] **1.12 Other NVIDIA app video options.** If the NVIDIA app shows "disable on game launch" (or similar) options, toggle each while `research\probes\watch_flags.py` runs and record which `0x330` bit changes. Result:
+- [x] **1.1 VSR off.** probe: `0x317` = 0, `0x315[1]` = 0. Flyout toggle off, status "Off". Result: **pass** 2026-12-06: `0x317` 5 → 0, `0x315[1]` = 0; flyout followed.
+- [x] **1.2 VSR on, Auto.** `0x317` = 5. Flyout toggle on, "Auto" selected. Result: **pass** 2026-12-06: `0x317` = 5, `0x315[1]` = 5, nothing else changed, no writes in the log; flyout toggle on, Auto selected.
+- [x] **1.3 VSR quality 1, 2, 3, 4.** `0x317` = 1, 2, 3, 4 in turn; flyout selects the same button and names it (Very low, Low, Medium, High). Result: **pass** 2026-12-06: `watch_flags.py` saw `0x317` = 1, 2, 1, 2, 3, 4, 1, 5 as the user moved between them; the flyout matched each.
+- [x] **1.4 VSR "Show status indicator" off and on.** `0x330` bit `0x100` follows; no other bit of `0x330` changes. Flyout checkbox follows. Result: **pass** 2026-12-06: `0x330` 0x101 → 0x001 → 0x101; only bit `0x100` changed; flyout checkbox followed.
+- [x] **1.5 RTX HDR off and on** (Windows HDR on). `0x318[1]` = 0 / 1; dwords 4–7 unchanged. Result: **pass** 2026-12-06: `0x318[1]` 0 → 1 → 0; dwords 4–7 unchanged by the toggle; flyout followed.
+- [x] **1.6 Peak brightness** at its min and max. `0x318[4]` follows; the slider range matches `0x318[9]`–`0x318[8]`. Result: **pass**: `0x318[4]` = 400 and 1000, the same as `[9]` and `[8]`; flyout followed.
+- [x] **1.7 Middle grey** at 10, 100 and a middle value. `0x318[5]` follows. Result: **pass**: `0x318[5]` = 10, 100, 50.
+- [x] **1.8 Contrast** at −100, 0, 100. `0x318[6]` = shown value + 100. Result: **pass**: `0x318[6]` = 200 at +100 and 0 at −100. Dragging back to 0 wrote the passing values (36, 102, 110, 105, 101, 99, 100): the NVIDIA app applies HDR slider changes while dragging, not only on release.
+- [x] **1.9 Saturation** at −100, 0, 100. `0x318[7]` = shown value + 100. Result: **pass**: `0x318[7]` = 0, 200, 100.
+- [x] **1.10 HDR "Show status indicator" off and on.** `0x330` bit `0x001` follows; no other bit changes. Result: **pass**: `0x330` 0x101 → 0x100 → 0x101; only bit `0x001` changed.
+- [x] **1.11 GPU priority** (seen on the NVIDIA app's VSR panel, 2026-12-06; was High with `0x32F` = 2). Set Low, Medium, High: does `0x32F` read 0, 1, 2? This would replace the inferred "GPU utilization" name in `docs/NVCPL-API.md`. Note whether RtxVideoTray should show or carry this setting. Result: **pass** 2026-12-06: Low = 0, Medium = 1, High = 2 (**observed**; `docs/NVCPL-API.md` updated). Turning VSR off left it unchanged. RtxVideoTray doesn't show it and never writes it; whether it should is an open question.
+- [x] **1.12 Other NVIDIA app video options.** If the NVIDIA app shows "disable on game launch" (or similar) options, toggle each while `research\probes\watch_flags.py` runs and record which `0x330` bit changes. Result: **n/a** 2026-12-06: the NVIDIA app's Video page shows no other options (no "disable on game launch") in 11.0.9.585.
 
 Leave the settings at the baseline values from 0.2 before part 2.
 
@@ -68,25 +80,25 @@ Leave the settings at the baseline values from 0.2 before part 2.
 
 **Changes live settings.** Each control in the settings flyout. Expected each time: the NVIDIA app agrees, probe reads it back, the log has the write with before and after values and return codes, and nothing else in probe changes.
 
-- [ ] **2.1 First write makes the backup.** Make any change (2.2 will do). Expected: `HKCU\Software\RtxVideoTray` now has `OriginalSettings` holding the baseline values from 0.2, plus `OriginalSettingsSavedAt`. Result:
-- [ ] **2.2 VSR toggle off and on.** `0x317` = 0, then back to the quality it had. Result:
-- [ ] **2.3 VSR quality buttons** Auto, 1, 2, 3, 4. `0x317` = 5, 1, 2, 3, 4; NVIDIA app agrees each time. Result:
-- [ ] **2.4 Quality while VSR is off.** Turn VSR off, click quality 2, turn VSR on. Expected: no write while off (log); VSR comes on at quality 2. Result:
-- [ ] **2.5 VSR status indicator checkbox** off and on. Only bit `0x100` of `0x330` changes; with a video playing (part 5) the overlay appears and disappears. Result:
-- [ ] **2.6 HDR toggle** off and on. `0x318[1]` follows; dwords 4–7 unchanged. Result:
-- [ ] **2.7 Peak brightness slider** at min, max and one middle value. `0x318[4]` follows; dwords 5–7 unchanged. Result:
-- [ ] **2.8 Middle grey slider** at 10, 100, 50. `0x318[5]`. Result:
-- [ ] **2.9 Contrast slider** at −100, 0, 100. `0x318[6]` = value + 100. Result:
-- [ ] **2.10 Saturation slider** at −100, 0, 100. `0x318[7]` = value + 100. Result:
-- [ ] **2.11 HDR status indicator checkbox** off and on. Only bit `0x001` of `0x330` changes. Result:
+- [x] **2.1 First write makes the backup.** Make any change (2.2 will do). Expected: `HKCU\Software\RtxVideoTray` now has `OriginalSettings` holding the baseline values from 0.2, plus `OriginalSettingsSavedAt`. Result: **pass** 2026-12-06 10:32: `OriginalSettings` = VSR 0, VSR indicator on, HDR off, 800/50/0/0, HDR indicator on (the baseline exactly), saved in the same millisecond as the first write and before it. GPU priority (`0x32F`) is not in the backup; RtxVideoTray never writes it.
+- [x] **2.2 VSR toggle off and on.** `0x317` = 0, then back to the quality it had. Result: **pass**: `Set 0x317: [5] -> [0]`, then `[0] -> [5]`, rc=0 and Execute rc=0 each; the NVIDIA app agreed.
+- [x] **2.3 VSR quality buttons** Auto, 1, 2, 3, 4. `0x317` = 5, 1, 2, 3, 4; NVIDIA app agrees each time. Result: **pass**: `0x317` = 1, 2, 3, 4, 5, one write each; the NVIDIA app agreed.
+- [x] **2.4 Quality while VSR is off.** Turn VSR off, click quality 2, turn VSR on. Expected: no write while off (log); VSR comes on at quality 2. Result: **n/a**: the quality buttons are disabled while VSR is off (like the NVIDIA app), so nothing can be clicked and nothing was written. Consequence: the "remembered for the next time VSR is turned on" branch of `TrayApp.SetVsrQualityAsync` is unreachable from the UI; look at it in the code review (section 5).
+- [x] **2.5 VSR status indicator checkbox** off and on. Only bit `0x100` of `0x330` changes; with a video playing (part 5) the overlay appears and disappears. Result: **pass** for the bits: `Set 0x330: [257] -> [1]`, then `[1] -> [257]`; the NVIDIA app agreed. The overlay part is test 4.5.
+- [x] **2.6 HDR toggle** off and on. `0x318[1]` follows; dwords 4–7 unchanged. Result: **pass** 2026-12-06: `0x318[1]` 0 → 1 (and → 0 at the end), dwords 4–7 carried over; the NVIDIA app agreed.
+- [x] **2.7 Peak brightness slider** at min, max and one middle value. `0x318[4]` follows; dwords 5–7 unchanged. Result: **pass**: 400, 1000, 699, each one write on release, dwords 5–7 carried over.
+- [x] **2.8 Middle grey slider** at 10, 100, 50. `0x318[5]`. Result: **pass**: 10, 100, 50.
+- [x] **2.9 Contrast slider** at −100, 0, 100. `0x318[6]` = value + 100. Result: **pass**: `0x318[6]` = 0, 200, 100.
+- [x] **2.10 Saturation slider** at −100, 0, 100. `0x318[7]` = value + 100. Result: **pass**: `0x318[7]` = 0, 200, 100.
+- [x] **2.11 HDR status indicator checkbox** off and on. Only bit `0x001` of `0x330` changes. Result: **pass**: `Set 0x330: [257] -> [256]`, then `[256] -> [257]`. Every `0x318` write sent dwords 0, 8 and 9 as 0, as the NVIDIA app does. Peak brightness was left at 801 (800 exactly is hard to hit by dragging); 6.2 restores 800. The sliders also take Left/Right (±1), PageUp/PageDown and Home/End once clicked; try the keyboard in 3.5.
 - [ ] **2.12 Slider bytes match the NVIDIA app's.** Frida capture of one HDR slider change made in the NVIDIA app, compared with what `SetHdrLevels` sends for the same value (see `docs/REVERSE-ENGINEERING.md`). Result:
 
 ## Part 3. Tray menu and icon
 
-- [ ] **3.1 Menu VSR toggle** off and on. `0x317` follows; turning it on restores the last quality (set quality 3 in the flyout first, then toggle from the menu). Result:
-- [ ] **3.2 Menu HDR toggle** off and on. `0x318[1]` follows; dwords 4–7 unchanged. Result:
-- [ ] **3.3 Icon and tooltip** for all four combinations of VSR and HDR on/off: the icon matches, and the tooltip names both states and the quality. Result:
-- [ ] **3.4 Remembered quality after restart.** Set quality 2, turn VSR off from the menu, exit, start again, turn VSR on from the menu. Record which quality comes back (in-memory only, so probably Auto: decide whether that is acceptable). Result:
+- [x] **3.1 Menu VSR toggle** off and on. `0x317` follows; turning it on restores the last quality (set quality 3 in the flyout first, then toggle from the menu). Result: **pass** 2026-12-06: with quality 3 set in the flyout, the menu toggle wrote `[3] -> [0]` and `[0] -> [3]` (twice).
+- [x] **3.2 Menu HDR toggle** off and on. `0x318[1]` follows; dwords 4–7 unchanged. Result: **pass** 2026-12-06: `0x318[1]` on and off from the menu, dwords 4–7 carried over.
+- [x] **3.3 Icon and tooltip** for all four combinations of VSR and HDR on/off: the icon matches, and the tooltip names both states and the quality. Result: **pass**: all four combinations seen (10:46–10:49); the user saw the icon, tooltip, flyout and NVIDIA app agree each time.
+- [ ] **3.4 Remembered quality after restart.** Set quality 2, turn VSR off from the menu, exit, start again, turn VSR on from the menu. Record which quality comes back (in-memory only, so probably Auto: decide whether that is acceptable). Result: Seen 2026-12-06: after a restart, VSR came back at Auto (not 3, the last quality used). Behaves as designed (in memory only); The user decided it should be kept: now saved as `VsrQuality` in `HKCU\Software\RtxVideoTray`, also when the quality is chosen in the NVIDIA app. **Retest:** set quality 3, turn VSR off, exit, start, turn VSR on from the menu: expect 3. Also check a quality picked in the NVIDIA app is kept.
 - [ ] **3.5 Poll doesn't undo an edit.** Hold a slider mid-drag for more than 3 s, then release; click a toggle and the quality buttons quickly in a row. Expected: no control jumps back. Result:
 
 ## Part 4. Active status (planned feature, TODO "Planned features")
@@ -118,7 +130,7 @@ Needs a ≥720p video full screen in Edge (see the test video in the session tab
 - [ ] **7.1 Refresh.** Change a setting in the NVIDIA app, then use Refresh straight away: the menu shows it without waiting for the poll. Result:
 - [ ] **7.2 Start with Windows** on: Run-key entry `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` points at the exe; sign out and in: the app starts. Off: the entry is gone. Result:
 - [ ] **7.3 Single instance.** Start the exe a second time: no second icon. Result:
-- [ ] **7.4 Exit.** Exit quits, the icon goes away, the log shows no writes during exit, probe unchanged. Result:
+- [x] **7.4 Exit.** Exit quits, the icon goes away, the log shows no writes during exit, probe unchanged. Result: **pass** 2026-12-06 (an accidental Exit during part 3): `NvCplApiClose`, then "RtxVideoTray exited", no writes after the last click; probe unchanged.
 - [ ] **7.5 Copy diagnostics.** Paste it here (or in a scratch file): every field filled in, the current setting values match probe, the log tail is present, and no user-profile path appears. Result:
 - [ ] **7.6 Check for updates, no release.** Until the repository is public with a release, the API returns 404: record what the app shows. When a release exists: balloon "You have the latest version". Result:
 - [ ] **7.7 Check for updates, newer release.** Build with a lower `<Version>` (needs a published release): the release page opens. Result:
