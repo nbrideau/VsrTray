@@ -16,7 +16,6 @@ To resume:
 2. Build and start RtxVideoTray.
 3. Start `python -u research\probes\watch_flags.py` in the background: it logs every change to the settings, `0x318` included.
 4. Next: **9.1** (write a one-off script: set `0x317` without Execute, read back, Execute, read back; ask before running it). After that only tests that wait on outside events are left (7.6–7.9, 8.6). The Debug build's failure switches are in `src/RtxVideoTray/DebugSwitches.cs` if part 8 needs a rerun.
-et10.0-windows\win-x64\RtxVideoTray.exe`; exit the Release copy first, one instance only). Switches: `--fake-untested`, `--fake-selftest-fail`, `--nvcpl-dir <empty folder>`, `--throw-in-poll` (see `src/RtxVideoTray/DebugSwitches.cs`); the log names the switches in effect. Part 9 after that. Use Firefox for anything that needs a video (≥720p, a window large enough for VSR to engage).
 
 ## How to record
 
