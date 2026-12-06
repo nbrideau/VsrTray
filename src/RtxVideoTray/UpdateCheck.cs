@@ -20,10 +20,11 @@ internal static class UpdateCheck
     private const string StateKeyPath = @"Software\RtxVideoTray";
     public static readonly TimeSpan Interval = TimeSpan.FromHours(24);
 
-    private static readonly HttpClient Http = CreateClient();
-
     /// <summary>The running version, as major.minor.build (the assembly version without the revision).</summary>
     public static Version Current { get; } = Normalize(Assembly.GetExecutingAssembly().GetName().Version ?? new Version(0, 0));
+
+    // Static initializers run in declaration order, and CreateClient reads Current: keep this below Current.
+    private static readonly HttpClient Http = CreateClient();
 
     /// <summary>Whether the automatic (daily) check is on. Default on; the tray menu turns it off.</summary>
     public static bool AutoCheckEnabled
