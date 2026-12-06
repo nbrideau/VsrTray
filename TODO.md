@@ -164,6 +164,15 @@ Reviews so far only covered individual changes; nobody has read the whole codeba
 - [ ] Process: Claude reviews one file at a time and lists findings with the line, the failure scenario and a proposed fix. The user checks each finding and decides fix, skip or discuss before any change is made. Record the decisions here.
 - [ ] Do the review after the release-engineering changes in section 4, so it covers the code that ships.
 
+## Planned features
+
+- [ ] **Show whether each feature is active, not only on.** A feature can be on but not processing anything; the NVIDIA app shows this as status text next to the setting. RtxVideoTray must show the same distinction, and it must agree with the NVIDIA app's text.
+  - Already there (unverified): the flyout's status labels ("Status: Active" / "On, inactive", `SettingsForm.cs`) and the "– active" suffix in the menu and tooltip (`TrayApp.cs`), both from `0x316` (VSR) and `0x319` (HDR), treating nonzero as active. The tray icon shows on/off only.
+  - Record the NVIDIA app's exact status strings (screenshot) for VSR and RTX HDR: off, on with no video, on and processing, and any other state it shows (for example not supported, or an HDR display error).
+  - During a ≥720p playback, compare the NVIDIA app's text with `0x316` and `0x319` (`watch_flags.py`) at each change. If they don't line up, find the setting the NVIDIA app reads for that text (Frida, see `docs/REVERSE-ENGINEERING.md`). Shares its tests with the `0x316`/`0x319` open questions below and release blocker section 2.
+  - Then match the wording in the flyout, menu and tooltip to the NVIDIA app's, and decide whether the tray icon should show "active" too (for example a brighter or filled variant).
+  - Mark `0x316`/`0x319` observed in `docs/NVCPL-API.md` only once the comparison has been done.
+
 ## Open questions
 
 - [x] **VSR turns on but never engages** (2026-11-29). It engages with a 720p input (2026-12-02); see "Release blockers" above. The causal test (step f) is still open. With VSR on, the status stays "Inactive" during playback. This happens from the NVIDIA app with RtxVideoTray not running as well, so it is probably not caused by RtxVideoTray. It was noticed after the driver update to 32.0.16.2140 (NVIDIA app 11.0.9.585, `NvCpl.dll` unchanged, RTX 4070 SUPER). VSR was never confirmed engaging on this machine before, so it may not be the update. `probe.py` reads every setting fine; RTX HDR works. Still to try:
