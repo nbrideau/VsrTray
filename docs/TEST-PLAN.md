@@ -6,16 +6,16 @@ Work through the parts in order: each part sets up the next. Stop at the first r
 
 ## Resume here
 
-Paused 2026-12-06 after part 7 (second session of the day). Settings left at the baseline: VSR off, RTX HDR off, peak brightness 800, middle grey 50, contrast 0, saturation 0, both status indicators on, GPU priority High. Automatic update check: turned off by an accidental click at 12:46:45 (just before part 5); a re-tick at the end of the session did not reach the app (no log line, registry still 0). Check it is ticked before 7.9. The backup (`OriginalSettings`, 2026-12-06 10:32) holds the baseline.
+Paused 2026-12-06 after 8.1 and 8.7 (third session of the day). Settings left at the baseline: VSR off, RTX HDR off, peak brightness 800, middle grey 50, contrast 0, saturation 0, both status indicators on, GPU priority High. Automatic update check: turned off by an accidental click at 12:46:45 (just before part 5); a re-tick at the end of the session did not reach the app (no log line, registry still 0). Check it is ticked before 7.9. The backup (`OriginalSettings`, 2026-12-06 10:32) holds the baseline.
 
-Done: parts 0–6 and 7.1–7.5. Open: 2.12 (Frida, deferred), 7.6–7.9 (need a published release, going offline, or a day of running), and part 8–9.
+Done: parts 0–6, 7.1–7.5, 8.1 and 8.7. Open: 2.12 (Frida, deferred), 7.6–7.9 (need a published release, going offline, or a day of running), 8.2–8.5 (need debug switches), 8.6 (next driver update) and part 9.
 
 To resume:
 
 1. Run probe and compare with the line above. If the TV's settings changed the peak brightness range (`0x318[8]`), note it.
 2. Build and start RtxVideoTray.
 3. Start `python -u research\probes\watch_flags.py` in the background: it logs every change to the settings, `0x318` included.
-4. Next tests, doable now: **8.1** (turn Windows HDR off and on again; confirms the inferred error code `0x318[2]`) and **8.7** (quit the NVIDIA app). Then add the debug switches for 8.2–8.5 (TODO section 3) and run those. Part 9 after that. Use Firefox for anything that needs a video (≥720p, a window large enough for VSR to engage).
+4. Next: add the debug switches for 8.2–8.5 (TODO section 3) and run those. Part 9 after that. Use Firefox for anything that needs a video (≥720p, a window large enough for VSR to engage).
 
 ## How to record
 
@@ -140,13 +140,13 @@ Needs a ≥720p video full screen in **Firefox** (see the test video in the sess
 
 ## Part 8. Failure paths
 
-- [ ] **8.1 Windows HDR off.** Turn HDR off in Windows display settings. Expected: flyout warning "HDR is off. Turn it on in Windows display settings."; probe `0x318[2]` = 2 (confirms the inferred error code). Turn Windows HDR back on. Result:
+- [x] **8.1 Windows HDR off.** Turn HDR off in Windows display settings. Expected: flyout warning "HDR is off. Turn it on in Windows display settings."; probe `0x318[2]` = 2 (confirms the inferred error code). Turn Windows HDR back on. Result: **pass** 2026-12-06: warning shown while Windows HDR was off and gone after it was back on; watcher: `0x318[2]` 0 → 2 at 13:20:26, back to 0 at 13:21:24. `0x318[8]` (peak max) also dropped 1000 → 800 while Windows HDR was off, and went back to 1000.
 - [ ] **8.2 Untested `NvCpl.dll`.** Needs a debug-only way to fake an untested hash (to be added before this test). Prompt shown; "No" keeps writes blocked; "Yes" allows them and is remembered for that hash only; with a newer release published, the dialog mentions it. Result:
 - [ ] **8.3 Self-test failure.** Needs a debug-only way to fake a bad readback. Writes blocked, no way to override. Result:
 - [ ] **8.4 Read error.** Needs a debug-only way to point at a missing `NvCpl.dll`. Error item shown in the menu, no write attempted. Result:
 - [ ] **8.5 Unexpected-error dialog.** Partly seen 2026-12-06 (the update-check crash in 0.4): the dialog appeared, the app kept running, and the log had the full stack trace. Needs a debug-only way to throw from the poll. The dialog appears once, not once per poll; the log has the stack trace. Result:
 - [ ] **8.6 Driver updated while running.** At the next driver update, leave the app running: the compatibility check runs again. Result:
-- [ ] **8.7 NVIDIA app closed.** Quit the NVIDIA app (only the service left): reads work; try one write and record what happens. Result:
+- [x] **8.7 NVIDIA app closed.** Quit the NVIDIA app (only the service left): reads work; try one write and record what happens. Result: **pass** 2026-12-06: with `NVIDIA App.exe` closed (restarted 13:23:12; the NVIDIA Overlay processes kept running), the flyout still read the state, and the HDR status indicator off and on wrote `0x330` 257 → 256 → 257 at 13:23:01 and 13:23:04, every call rc=0; the watcher saw both. RtxVideoTray doesn't need the NVIDIA app running.
 
 ## Part 9. Remaining inferred API facts
 

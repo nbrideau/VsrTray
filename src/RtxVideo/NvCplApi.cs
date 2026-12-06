@@ -28,7 +28,8 @@ public sealed record HdrLevels(int PeakBrightness, int MiddleGray, int Contrast,
 /// <summary>RTX HDR as NvCpl.dll reports it.</summary>
 /// <param name="Supported">Whether this GPU, driver and display offer RTX HDR.</param>
 /// <param name="Enabled">Whether RTX HDR is on.</param>
-/// <param name="ErrorCode">Dword 2 of 0x318, read as the UI's HdrErrorCodeInfo (inferred).</param>
+/// <param name="ErrorCode">Dword 2 of 0x318, the UI's HdrErrorCodeInfo: 0 no error, 2 Windows HDR off (both observed);
+/// 1 no HDR display and 3 Surround on are inferred.</param>
 /// <param name="Status">Setting 0x319: 1 while RTX HDR is processing video, 0 otherwise (observed; no other value seen).</param>
 /// <param name="Levels">The slider values.</param>
 /// <param name="PeakMin">Lowest peak brightness the display allows, in nits.</param>

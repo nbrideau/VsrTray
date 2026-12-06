@@ -53,13 +53,13 @@ Names come from strings in `NvCpl.dll`. The mapping from name to ID is **inferre
 | --- | --- | --- | --- |
 | 0 | 1 | 0 | supported (read only) |
 | **1** | 0/1 | **0/1** | **enabled** |
-| 2 | 0 | 0 | error code, read as the UI's `HdrErrorCodeInfo`: 0 success, 1 no HDR display, 2 Windows HDR off, 3 Surround on. **Inferred** (from the UI's field names, not seen nonzero) |
+| 2 | 0 | 0 | error code, read as the UI's `HdrErrorCodeInfo`. 0 success and 2 Windows HDR off are **observed** (2026-12-06: 2 while Windows HDR was off, 0 again after it was back on). 1 no HDR display and 3 Surround on are **inferred** (from the UI's field names, not seen) |
 | 3 | 0/1 | 0 | follows `0x319`: 1 while RTX HDR processed video, else 0 (**observed** 2026-12-06). That it is the UI's `hdrStatus` field is **inferred**. Writes send 0, as the NVIDIA app does |
 | 4 | 690 | 684 → 690 | peak brightness (nits), slider range dword 9 to dword 8 |
 | 5 | 50 | 50 | middle grey (nits), slider range 10–100 |
 | 6 | 100 | 100 | contrast: the UI shows this minus 100, slider range −100…100 |
 | 7 | 100 | 100 | saturation: likewise, −100…100 |
-| 8 | 690 | 0 | peak brightness max (read only). Depends on the display: 690 on the first test display, 1000 on a new TV (2026-12-06) |
+| 8 | 690 | 0 | peak brightness max (read only). Depends on the display: 690 on the first test display, 1000 on a new TV (2026-12-06). Dropped to 800 while Windows HDR was off (observed 2026-12-06) |
 | 9 | 400 | 0 | peak brightness min (read only) |
 | 10, 11 | 0 | 0 | unused |
 

@@ -134,7 +134,7 @@ Reviews so far only covered individual changes; nobody has read the whole codeba
   - 2026-12-02: driver updated to 32.0.16.2147 (NVIDIA app still 11.0.9.585, `NvCplDisplayPlugin.dll` and `NvCpl.dll` hashes unchanged). `probe.py` passes. VSR engagement not retested on this driver yet.
 - [x] `0x32F` read 2 after the driver update, where only 0 had been seen before (UI enum: Low 0, Medium 1, High 2). Unknown whether the update or the user's own changes set it. Still 2 on 32.0.16.2147. Resolved 2026-12-06: `0x32F` is the VSR panel's "GPU priority" (0 Low, 1 Medium, 2 High, observed); it was set to High in the NVIDIA app.
 - [x] Confirm what `0x316` (VSR status) and `0x319` (HDR status) report during video playback. `0x316` settled 2026-12-06: 0 when not processing, else the level in use (1–4). `0x319` settled the same day: 1 while RTX HDR processes video, else 0.
-- [ ] Confirm dword 2 of `0x318` is the HDR error code (for example by turning Windows HDR off and running `probe.py`).
+- [x] Confirm dword 2 of `0x318` is the HDR error code. Done 2026-12-06 (test plan 8.1): 2 while Windows HDR was off, else 0. Codes 1 and 3 not seen.
 - [ ] Test middle grey, contrast and saturation writes from the settings window (peak brightness is confirmed).
 - [ ] Capture an RTX HDR slider change in the NVIDIA app and compare it with what `SetHdrLevels` writes.
 - [ ] Find the "disable on game launch" bits of `0x330` (the status indicator bits are known: `0x100` VSR, `0x001` HDR). `research/probes/watch_flags.py` shows them changing.
