@@ -74,63 +74,10 @@ E. Write-up:
 
 ### 3. Verify every feature and setting by hand
 
-Some facts in [docs/NVCPL-API.md](docs/NVCPL-API.md) are inferred, and some app features have only been tried once. Go through each one with the user at the machine, using the NVIDIA app as the reference and `probe.py` for readback. For each, write down the date, the driver and the NVIDIA app version, what was done and what was seen; then mark the doc entry **observed** or correct it.
+Some facts in [docs/NVCPL-API.md](docs/NVCPL-API.md) are inferred, and some app features have only been tried once. The step-by-step checklist, with a result line for each test, is [docs/TEST-PLAN.md](docs/TEST-PLAN.md) (written 2026-12-06; it also covers step f of section 1). Done with the user at the machine, using the NVIDIA app as the reference and `probe.py` for readback.
 
-Tray app:
-
-- [ ] Tray menu VSR toggle: on and off, the NVIDIA app agrees, `0x317` reads back, and turning it on restores the remembered quality.
-- [ ] Tray menu HDR toggle: on and off, the NVIDIA app agrees, sliders (`0x318` dwords 4–7) unchanged.
-- [ ] Tray icon and tooltip match the state for every combination of VSR and HDR on/off.
-- [ ] Changes made in the NVIDIA app show in the tray and the flyout within one poll (3 s).
-- [ ] "Refresh" re-reads the state.
-- [ ] "Start with Windows" adds and removes the Run-key entry, and the app does start at login.
-- [ ] Single instance: a second launch does not start a second copy.
-- [ ] "Exit" quits cleanly and leaves no settings changed.
-- [ ] Error item: shown when a read fails (for example with the NVIDIA app uninstalled or `NvCpl.dll` renamed in a test copy), and no write happens.
-
-Settings flyout:
-
-- [ ] VSR toggle on and off.
-- [ ] VSR quality slider: each of 1–4 and Auto (5), each checked in the NVIDIA app and with `probe.py`.
-- [ ] VSR status label during playback (depends on the `0x316` question below).
-- [ ] HDR toggle on and off.
-- [ ] Peak brightness slider (observed once on 2026-11-29; recheck at the slider's min and max).
-- [ ] Middle grey slider: min 10, max 100, a middle value.
-- [ ] "Restore original settings…": change settings with RtxVideoTray, restore, and check the NVIDIA app shows the original values; also check "No" changes nothing.
-- [ ] "Copy diagnostics": paste it and check every field, and that no user-profile path appears.
-- [ ] "Check for updates" with no newer release: balloon "You have the latest version". With a newer release (test by building with a lower `<Version>`): opens that release's page. Offline: balloon, then opens the Releases page.
-- [ ] Automatic update check: about 30 s after start, one request in the log at most once a day; a newer release shows one balloon (not again after a restart), the "Update available" menu item, and clicking the balloon opens the release page. Unticking "Check for updates automatically" stops the requests. Offline: one warning in the log, not one per hour.
-- [ ] Untested `NvCpl.dll` with a newer release published: the compatibility dialog mentions the new version.
-- [ ] Unexpected-error dialog appears once (not once per poll) and the log has the stack trace.
-- [ ] Contrast slider: −100, 0, 100.
-- [ ] Saturation slider: −100, 0, 100.
-- [ ] Capture an HDR slider change in the NVIDIA app with Frida and compare the bytes with what `SetHdrLevels` writes.
-- [ ] HDR warning label with Windows HDR off, which also tests the `0x318` dword 2 error code.
-- [ ] HDR status label during playback (depends on `0x319`).
-- [ ] VSR "Show status indicator of video" checkbox: the overlay appears and disappears, the NVIDIA app agrees, and no other `0x330` bit changes.
-- [ ] HDR "Show status indicator of video" checkbox, likewise.
-- [ ] A poll during a slider drag or a toggle does not undo the edit.
-
-Compatibility check:
-
-- [ ] Tested versions: no prompt, writes allowed.
-- [ ] Untested `NvCpl.dll` hash (for example by editing the tested list in a debug build): prompt shown, "No" keeps writes blocked, "Yes" allows them and is remembered for that hash only.
-- [ ] Self-test failure (for example by faking a bad readback in a debug build): writes blocked, no way to override.
-- [ ] Driver updated while the app is running: the check runs again.
-
-Inferred API facts (each also listed under "Open questions"):
-
-- [ ] `0x316`: observed 4 while VSR on Auto was processing a 720p video (2026-12-02). Still to check: whether it follows the quality setting (set 1, 2, 3 and watch it), and what Auto picks for other input resolutions.
-- [ ] `0x315` dword 2: read 4 during the same playback and 0 when idle, so it looks like a copy of the status. Confirm with the quality checks above.
-- [ ] `0x319`: what it reports while RTX HDR is processing a video.
-- [ ] `0x318` dword 2: the error code values.
-- [ ] `0x318` dword 3: meaning.
-- [ ] `0x32F`: meaning and range.
-- [ ] `0x330`: the "disable on game launch" bits.
-- [ ] `scope = 1` and the all-zero `target` mean "global": compare with a second display if one is available.
-- [ ] `SetSetting` stages until `Execute`: set without Execute and read back.
-- [ ] Each setting name-to-ID mapping in the table.
-- [ ] Behaviour with the NVIDIA app closed (reads work; writes untested).
+- [ ] Every test in `docs/TEST-PLAN.md` passed or marked n/a with a reason.
+- [ ] The debug-only switches parts 8.2–8.5 need (fake untested hash, fake self-test failure, missing `NvCpl.dll`, thrown poll error) added to a debug build.
 
 ### 4. Release engineering
 
