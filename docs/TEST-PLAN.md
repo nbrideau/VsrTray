@@ -6,16 +6,16 @@ Work through the parts in order: each part sets up the next. Stop at the first r
 
 ## Resume here
 
-Paused 2026-12-06 after 8.1 and 8.7 (third session of the day). Settings left at the baseline: VSR off, RTX HDR off, peak brightness 800, middle grey 50, contrast 0, saturation 0, both status indicators on, GPU priority High. Automatic update check: turned off by an accidental click at 12:46:45 (just before part 5); a re-tick at the end of the session did not reach the app (no log line, registry still 0). Check it is ticked before 7.9. The backup (`OriginalSettings`, 2026-12-06 10:32) holds the baseline.
+Paused 2026-12-06 after part 8 and 9.2–9.5 (third session of the day). Settings left at the baseline: VSR off, RTX HDR off, peak brightness 800, middle grey 50, contrast 0, saturation 0, both status indicators on, GPU priority High. Automatic update check: turned off by an accidental click at 12:46:45 (just before part 5); a re-tick at the end of the session did not reach the app (no log line, registry still 0). Check it is ticked before 7.9. The backup (`OriginalSettings`, 2026-12-06 10:32) holds the baseline.
 
-Done: parts 0–6, 7.1–7.5, 8.1 and 8.7. Open: 2.12 (Frida, deferred), 7.6–7.9 (need a published release, going offline, or a day of running), 8.2–8.5 (debug switches added), 8.6 (next driver update) and part 9.
+Done: parts 0–6, 7.1–7.5, 8.1–8.5, 8.7, 9.2, 9.3 and 9.5 (n/a). Open: 2.12 (Frida, deferred), 7.6–7.9 (need a published release, going offline, or a day of running), 8.6 (next driver update), 9.1 (needs a one-off script that writes) and 9.4 (deferred: multi-monitor).
 
 To resume:
 
 1. Run probe and compare with the line above. If the TV's settings changed the peak brightness range (`0x318[8]`), note it.
 2. Build and start RtxVideoTray.
 3. Start `python -u research\probes\watch_flags.py` in the background: it logs every change to the settings, `0x318` included.
-4. Next: 8.2–8.5 with the Debug build (`src\RtxVideoTrayin\Debug
+4. Next: **9.1** (write a one-off script: set `0x317` without Execute, read back, Execute, read back; ask before running it). After that only tests that wait on outside events are left (7.6–7.9, 8.6). The Debug build's failure switches are in `src/RtxVideoTray/DebugSwitches.cs` if part 8 needs a rerun.
 et10.0-windows\win-x64\RtxVideoTray.exe`; exit the Release copy first, one instance only). Switches: `--fake-untested`, `--fake-selftest-fail`, `--nvcpl-dir <empty folder>`, `--throw-in-poll` (see `src/RtxVideoTray/DebugSwitches.cs`); the log names the switches in effect. Part 9 after that. Use Firefox for anything that needs a video (≥720p, a window large enough for VSR to engage).
 
 ## How to record
@@ -142,20 +142,20 @@ Needs a ≥720p video full screen in **Firefox** (see the test video in the sess
 ## Part 8. Failure paths
 
 - [x] **8.1 Windows HDR off.** Turn HDR off in Windows display settings. Expected: flyout warning "HDR is off. Turn it on in Windows display settings."; probe `0x318[2]` = 2 (confirms the inferred error code). Turn Windows HDR back on. Result: **pass** 2026-12-06: warning shown while Windows HDR was off and gone after it was back on; watcher: `0x318[2]` 0 → 2 at 13:20:26, back to 0 at 13:21:24. `0x318[8]` (peak max) also dropped 1000 → 800 while Windows HDR was off, and went back to 1000.
-- [ ] **8.2 Untested `NvCpl.dll`.** Debug build with `--fake-untested`. Prompt shown; "No" keeps writes blocked; "Yes" allows them and is remembered for that hash only; with a newer release published, the dialog mentions it. Result:
-- [ ] **8.3 Self-test failure.** Debug build with `--fake-selftest-fail`. Writes blocked, no way to override. Result:
-- [ ] **8.4 Read error.** Debug build with `--nvcpl-dir` pointing at an empty folder. Error item shown in the menu, no write attempted. Result:
-- [ ] **8.5 Unexpected-error dialog.** Partly seen 2026-12-06 (the update-check crash in 0.4): the dialog appeared, the app kept running, and the log had the full stack trace. Debug build with `--throw-in-poll` (throws after every poll). The dialog appears once, not once per poll; the log has the stack trace. Result:
+- [x] **8.2 Untested `NvCpl.dll`.** Debug build with `--fake-untested`. Prompt shown; "No" keeps writes blocked; "Yes" allows them and is remembered for that hash only; with a newer release published, the dialog mentions it. Result: **pass** 2026-12-06 (`--fake-untested`, three starts): A, dialog shown, "No" logged as "did not allow changes", no writes; B, dialog shown again (No is not remembered), "Yes" logged, then VSR 0 → 5 → 0 and RTX HDR on and off all rc=0, dwords 4–7 carried over; C, still Untested but no dialog, a VSR toggle went through. Watcher saw every write. Not testable yet: "for that hash only" (needs a second `NvCpl.dll` build) and the newer-release mention (nothing published). `AcceptedFingerprint` now holds the real, tested build: harmless.
+- [x] **8.3 Self-test failure.** Debug build with `--fake-selftest-fail`. Writes blocked, no way to override. Result: **pass** 2026-12-06: "compatibility check failed" dialog shown (OK only); flyout and menu showed the real state; toggles did nothing; the menus compatibility item reopened the dialog. Log: "Compatibility: Failed ... self-test: Faked by the debug switch", no Set or Execute; watcher saw no change. No "Changes are disabled" balloon appeared (not investigated; the user is fine without it).
+- [x] **8.4 Read error.** Debug build with `--nvcpl-dir` pointing at an empty folder. Error item shown in the menu, no write attempted. Result: **pass** 2026-12-06: "NvCpl.dll not found at ...\empty\NvCpl.dll" shown in the menu and the flyout; flyout controls inactive (tried); log: the switch line, then one "Reading the settings failed" warning, no Set or Execute; watcher saw no change. (The build was labelled `ab5ac19` though it held the uncommitted switches: same dirty-build gap as in 7.5.)
+- [x] **8.5 Unexpected-error dialog.** Partly seen 2026-12-06 (the update-check crash in 0.4): the dialog appeared, the app kept running, and the log had the full stack trace. Debug build with `--throw-in-poll` (throws after every poll). The dialog appears once, not once per poll; the log has the stack trace. Result: **partial** 2026-12-06 (`--throw-in-poll`): one dialog at a time (none stacked while it was open), app kept running, log has the stack trace (`TrayApp.cs:141`), Exit worked with a dialog open. **Fails** "once, not once per poll": after each OK the next poll brought it back (6 dialogs, 13:35:31–13:36:10), and each repeat logs about 10 lines (a fault on every poll would add about 290,000 lines a day). Fixed the same day (user's decision): `Program.ReportCrash` shows each distinct error (type and message) once per run and logs repeats as one line; fatal errors always show. **Retest pass** 13:38: one dialog, none after OK; log has one full stack trace, then "repeat #2" to "#8" one line each. A fault on every poll still logs a line every 3 s (about 29,000 a day), down from about 290,000.
 - [ ] **8.6 Driver updated while running.** At the next driver update, leave the app running: the compatibility check runs again. Result:
 - [x] **8.7 NVIDIA app closed.** Quit the NVIDIA app (only the service left): reads work; try one write and record what happens. Result: **pass** 2026-12-06: with `NVIDIA App.exe` closed (restarted 13:23:12; the NVIDIA Overlay processes kept running), the flyout still read the state, and the HDR status indicator off and on wrote `0x330` 257 → 256 → 257 at 13:23:01 and 13:23:04, every call rc=0; the watcher saw both. RtxVideoTray doesn't need the NVIDIA app running.
 
 ## Part 9. Remaining inferred API facts
 
 - [ ] **9.1 `SetSetting` stages until `Execute`.** Needs a one-off script: set `0x317` without Execute, read back, then Execute and read back. **Changes live settings.** Result:
-- [ ] **9.2 `0x318` dword 3.** Watch it across parts 4 and 8; record any nonzero value. Result:
-- [ ] **9.3 `0x32F`.** Watch it across parts 2–5; record its values and what was happening. Result:
-- [ ] **9.4 Global target.** With a second display (if one is available): does the all-zero target apply to both? Otherwise n/a. Result:
-- [ ] **9.5 Surround** (`0x318[2]` = 3): n/a unless a Surround setup is available. Result:
+- [x] **9.2 `0x318` dword 3.** Watch it across parts 4 and 8; record any nonzero value. Result: **done** 2026-12-06: 1 while RTX HDR processed video, else 0, always equal to `0x319` (part 4); stayed 0 through part 8. Recorded as observed in `NVCPL-API.md`.
+- [x] **9.3 `0x32F`.** Watch it across parts 2–5; record its values and what was happening. Result: **done** 2026-12-06: identified as the VSR panel's GPU priority (0 Low, 1 Medium, 2 High; see part 1). Stayed 2 (High) through parts 2–8; RtxVideoTray never wrote it.
+- [ ] **9.4 Global target.** With a second display (if one is available): does the all-zero target apply to both? Otherwise n/a. Result: deferred 2026-12-06 (multi-monitor tests set aside by the user for now).
+- [x] **9.5 Surround** (`0x318[2]` = 3): n/a unless a Surround setup is available. Result: **n/a** 2026-12-06: no Surround setup; code 3 stays inferred.
 
 ---
 

@@ -29,11 +29,24 @@ internal static class Program
     }
 
     private static int _reporting;
+    // Errors already reported this run (type and message), with how often each has happened.
+    private static readonly Dictionary<string, int> _seen = [];
 
     private static void ReportCrash(string where, Exception? ex, bool fatal)
     {
+        // A fault that repeats on every poll is logged in full and shown once; repeats get one log line each
+        // and no dialog. Fatal errors are always shown: the app is closing.
+        string key = $"{ex?.GetType().FullName}: {ex?.Message}";
+        int count;
+        lock (_seen)
+            _seen[key] = count = _seen.GetValueOrDefault(key) + 1;
+        if (count > 1 && !fatal)
+        {
+            Log.Error($"Unhandled exception on the {where} (repeat #{count}, dialog not shown again): {key}");
+            return;
+        }
         Log.Error($"Unhandled exception on the {where}{(fatal ? " (the app will close)" : "")}", ex);
-        // One dialog at a time: a fault that repeats on every poll must not stack up message boxes.
+        // One dialog at a time, even for different errors.
         if (Interlocked.Exchange(ref _reporting, 1) == 1)
             return;
         try

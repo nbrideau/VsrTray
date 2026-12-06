@@ -76,7 +76,7 @@ E. Write-up:
 
 Some facts in [docs/NVCPL-API.md](docs/NVCPL-API.md) are inferred, and some app features have only been tried once. The step-by-step checklist, with a result line for each test, is [docs/TEST-PLAN.md](docs/TEST-PLAN.md) (written 2026-12-06; it also covers step f of section 1). Done with the user at the machine, using the NVIDIA app as the reference and `probe.py` for readback.
 
-- [ ] Every test in `docs/TEST-PLAN.md` passed or marked n/a with a reason. Progress 2026-12-06: parts 0–6 and 7.1–7.5 passed; every result matched the NVIDIA app. `0x316` and `0x319` are now observed, and the causal test (section 1 step f) passed. Found and fixed: the update check crashed 30 s after start (`040ce29`); VSR quality now kept across restarts (decided after 3.4). 8.1 and 8.7 passed too. Open: 2.12 (Frida), 7.6–7.9, 8.2–8.6, part 9. Resume at 8.2: see the top of the test plan.
+- [ ] Every test in `docs/TEST-PLAN.md` passed or marked n/a with a reason. Progress 2026-12-06: parts 0–6 and 7.1–7.5 passed; every result matched the NVIDIA app. `0x316` and `0x319` are now observed, and the causal test (section 1 step f) passed. Found and fixed: the update check crashed 30 s after start (`040ce29`); VSR quality now kept across restarts (decided after 3.4). Part 8 passed except 8.6 (waits for a driver update); 8.5 found that a repeating error reopened its dialog after every OK (fixed). 9.2, 9.3 done, 9.5 n/a. Open: 2.12 (Frida), 7.6–7.9, 8.6, 9.1, 9.4 (deferred). Resume at 9.1: see the top of the test plan.
 - [x] The debug-only switches parts 8.2–8.5 need: `--fake-untested`, `--fake-selftest-fail`, `--nvcpl-dir`, `--throw-in-poll` in `DebugSwitches.cs` (2026-12-06). Release builds ignore the command line.
 
 ### 4. Release engineering
