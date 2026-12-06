@@ -1,6 +1,6 @@
 using Microsoft.Win32;
 
-namespace RtxVideoTray;
+namespace VsrTray;
 
 internal enum CompatLevel
 {
@@ -8,7 +8,7 @@ internal enum CompatLevel
     Tested,
     /// <summary>NvCpl.dll is a tested build and the self-test passed, but the driver or app changed or is untested.</summary>
     Changed,
-    /// <summary>NvCpl.dll is not a build RtxVideoTray was tested against. The setting IDs may mean something else.</summary>
+    /// <summary>NvCpl.dll is not a build VSR Tray was tested against. The setting IDs may mean something else.</summary>
     Untested,
     /// <summary>The read-only self-test found values that don't match the known layouts.</summary>
     Failed,
@@ -18,14 +18,14 @@ internal sealed record CompatReport(NvidiaVersions Current, NvidiaVersions? Prev
     IReadOnlyList<string> Problems, IReadOnlyList<string> Notes);
 
 /// <summary>
-/// Startup defence: before RtxVideoTray changes any setting, check that the NVIDIA software is a version
+/// Startup defence: before VSR Tray changes any setting, check that the NVIDIA software is a version
 /// the setting IDs were worked out on, and that the settings read back in the shapes NVCPL-API.md describes.
 /// Reads only. Writes stay blocked while the result is <see cref="CompatLevel.Untested"/> (until the user
 /// accepts) or <see cref="CompatLevel.Failed"/>.
 /// </summary>
 internal static class CompatibilityCheck
 {
-    private const string StateKeyPath = @"Software\RtxVideoTray";
+    private const string StateKeyPath = @"Software\VsrTray";
 
     /// <summary>Runs every check. Throws if NvCpl.dll can't be loaded or initialized, like any other call.</summary>
     public static CompatReport Run(NvCplApi api, string dllPath)
@@ -47,10 +47,10 @@ internal static class CompatibilityCheck
         bool dllTested = TestedBuilds.IsTestedNvCpl(current.NvCplHash) && !DebugSwitches.FakeUntested;
         bool driverTested = TestedBuilds.IsTestedDriver(current.Driver);
         if (!dllTested)
-            notes.Add($"NVIDIA app {current.App ?? "(unknown version)"} has not been tested with RtxVideoTray " +
+            notes.Add($"NVIDIA app {current.App ?? "(unknown version)"} has not been tested with VSR Tray " +
                 $"(tested: {TestedBuilds.AppVersions}).");
         if (!driverTested && (previous == null || previous.Driver != current.Driver))
-            notes.Add($"Driver {current.Driver ?? "(unknown version)"} has not been tested with RtxVideoTray.");
+            notes.Add($"Driver {current.Driver ?? "(unknown version)"} has not been tested with VSR Tray.");
 
         CompatLevel level =
             problems.Count > 0 ? CompatLevel.Failed :
@@ -102,7 +102,7 @@ internal static class CompatibilityCheck
         if (r.Problems.Count > 0)
         {
             lines.Add("");
-            lines.Add("The read-only self-test found settings that don't look the way RtxVideoTray expects:");
+            lines.Add("The read-only self-test found settings that don't look the way VSR Tray expects:");
             lines.AddRange(r.Problems.Select(p => "  • " + p));
         }
         lines.Add("");

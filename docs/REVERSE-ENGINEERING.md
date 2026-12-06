@@ -1,6 +1,6 @@
 # How the API was found, and how to find it again
 
-This records how the RTX Video settings API was worked out on 2026-11-29 (NVIDIA app 11.0.9.585). The goal is that the next time an NVIDIA app update breaks RtxVideoTray, the IDs can be recovered in well under an hour.
+This records how the RTX Video settings API was worked out on 2026-11-29 (NVIDIA app 11.0.9.585). The goal is that the next time an NVIDIA app update breaks VSR Tray, the IDs can be recovered in well under an hour.
 
 **Short version:** follow the toggle from the web UI → the plugin DLL → `NvCpl.dll`. Then attach Frida to the running NVIDIA app, flip the toggle by hand, and read the setting IDs and values straight out of the `NvCplApiSetSetting` arguments.
 

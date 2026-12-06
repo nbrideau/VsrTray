@@ -1,6 +1,6 @@
 using System.Drawing.Drawing2D;
 
-namespace RtxVideoTray.Ui;
+namespace VsrTray.Ui;
 
 /// <summary>Dark palette close to the NVIDIA app's.</summary>
 internal static class Theme

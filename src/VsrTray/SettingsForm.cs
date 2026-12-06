@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
-using RtxVideoTray.Ui;
+using VsrTray.Ui;
 
-namespace RtxVideoTray;
+namespace VsrTray;
 
 /// <summary>Flyout opened from the tray icon: Super Resolution on the left, RTX HDR on the right.</summary>
 internal sealed class SettingsForm : Form

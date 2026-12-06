@@ -1,6 +1,6 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/RtxVideo/RtxVideo.csproj" />
-    <Project Path="src/RtxVideoTray/RtxVideoTray.csproj" />
+    <Project Path="src/VsrTray/VsrTray.csproj" />
   </Folder>
 </Solution>

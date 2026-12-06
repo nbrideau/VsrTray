@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Drawing.Drawing2D;
 
-namespace RtxVideoTray.Ui;
+namespace VsrTray.Ui;
 
 /// <summary>
 /// Horizontal slider with a filled track. <see cref="ValueChanged"/> fires while dragging;

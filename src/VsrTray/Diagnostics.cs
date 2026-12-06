@@ -2,7 +2,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace RtxVideoTray;
+namespace VsrTray;
 
 /// <summary>Text for "Copy diagnostics": everything a bug report needs, with no personal data beyond hardware.</summary>
 internal static class Diagnostics
@@ -10,9 +10,9 @@ internal static class Diagnostics
     public static string Build(NvCplApi? api, string dllPath, CompatReport? compat, bool writesAllowed)
     {
         var sb = new StringBuilder();
-        sb.AppendLine("RtxVideoTray diagnostics");
+        sb.AppendLine("VSR Tray diagnostics");
         sb.AppendLine($"Time: {DateTime.Now:yyyy-MM-dd HH:mm:ss zzz}");
-        sb.AppendLine($"RtxVideoTray: {AppVersion}");
+        sb.AppendLine($"VSR Tray: {AppVersion}");
         sb.AppendLine($"Windows: {Environment.OSVersion.Version} ({RuntimeInformation.OSArchitecture}), .NET {Environment.Version}");
 
         NvidiaVersions v = NvidiaVersions.Collect(dllPath);
@@ -47,7 +47,7 @@ internal static class Diagnostics
 
         sb.AppendLine();
         // The folder name, not the full path, which would contain the Windows user name.
-        sb.AppendLine(@"Last log lines (%LOCALAPPDATA%\RtxVideoTray\RtxVideoTray.log):");
+        sb.AppendLine(@"Last log lines (%LOCALAPPDATA%\VsrTray\VsrTray.log):");
         foreach (string line in Log.Tail(40))
             sb.AppendLine("  " + line);
         return sb.ToString();

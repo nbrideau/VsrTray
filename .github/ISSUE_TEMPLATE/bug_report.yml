@@ -1,11 +1,11 @@
 name: Bug report
-description: RtxVideoTray does something wrong, shows an error or crashes.
+description: VSR Tray does something wrong, shows an error or crashes.
 labels: [bug]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting. RtxVideoTray uses undocumented NVIDIA functions, so the exact versions matter.
+        Thanks for reporting. VSR Tray uses undocumented NVIDIA functions, so the exact versions matter.
         Right-click the tray icon, choose **Copy diagnostics**, and paste the result below.
   - type: textarea
     id: what
@@ -18,7 +18,7 @@ body:
     id: diagnostics
     attributes:
       label: Diagnostics
-      description: From the tray menu, "Copy diagnostics". If the app won't start, attach %LOCALAPPDATA%\RtxVideoTray\RtxVideoTray.log instead.
+      description: From the tray menu, "Copy diagnostics". If the app won't start, attach %LOCALAPPDATA%\VsrTray\VsrTray.log instead.
       render: text
     validations:
       required: true
@@ -26,9 +26,9 @@ body:
     id: nvidia-app
     attributes:
       label: Does the NVIDIA app do the same?
-      description: Try the same setting in the NVIDIA app (System → Video). This tells an RtxVideoTray bug from a driver one.
+      description: Try the same setting in the NVIDIA app (System → Video). This tells a VSR Tray bug from a driver one.
       options:
-        - NVIDIA app works, RtxVideoTray doesn't
+        - NVIDIA app works, VSR Tray doesn't
         - Both have the problem
         - Didn't try
     validations:

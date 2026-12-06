@@ -1,4 +1,4 @@
-namespace RtxVideoTray;
+namespace VsrTray;
 
 /// <summary>
 /// Command-line switches that fake failures, for the failure-path tests in docs/TEST-PLAN.md part 8.

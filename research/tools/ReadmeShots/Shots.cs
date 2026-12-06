@@ -1,9 +1,9 @@
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Reflection;
-using RtxVideoTray.Ui;
+using VsrTray.Ui;
 
-namespace RtxVideoTray;
+namespace VsrTray;
 
 // Renders the README images in docs/images from the real SettingsForm / TrayApp drawing code, with mock states.
 // Nothing here creates an NvCplApi, so no NVIDIA setting is read or written, and the images contain only the

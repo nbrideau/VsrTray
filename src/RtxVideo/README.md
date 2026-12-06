@@ -1,6 +1,6 @@
 # RtxVideo
 
-A .NET library for reading and changing NVIDIA **RTX Video Super Resolution (VSR)** and **RTX HDR** from your own code. It is the core of [RtxVideoTray](https://github.com/nbrideau/RtxVideoTray).
+A .NET library for reading and changing NVIDIA **RTX Video Super Resolution (VSR)** and **RTX HDR** from your own code. It is the core of [VSR Tray](https://github.com/nbrideau/VsrTray).
 
 > **Unofficial and undocumented.** This library calls exports in the NVIDIA app's `NvCpl.dll`, found by reverse engineering. NVIDIA does not document or support them. An NVIDIA app update can change the setting IDs, and then a write can change something else. This project is not affiliated with NVIDIA. Use it at your own risk; it is provided as is, with no warranty (BSD 3-Clause).
 
@@ -50,4 +50,4 @@ Every setter applies its change immediately, as clicking Apply in the NVIDIA app
 - **Untested NVIDIA builds.** `TestedBuilds` lists the `NvCpl.dll` hashes and drivers the IDs were checked on. On anything else, ask the user before writing. `SelfTest` checks only layouts that were observed; an empty result means they look right, not that the IDs are certain.
 - **Partly inferred field.** `HdrState.ErrorCode`: 0 (no error) and 2 (Windows HDR off) are observed; 1 (no HDR display) and 3 (Surround on) are read from the NVIDIA app's UI and not confirmed. The status fields are observed: `VsrState.Status` is 0 while VSR is not processing video, otherwise the quality level in use (under Auto, the level Auto picked); `HdrState.Status` is 1 while RTX HDR is processing video, else 0.
 
-The setting IDs, layouts and how they were found are in [docs/NVCPL-API.md](https://github.com/nbrideau/RtxVideoTray/blob/main/docs/NVCPL-API.md) and [docs/REVERSE-ENGINEERING.md](https://github.com/nbrideau/RtxVideoTray/blob/main/docs/REVERSE-ENGINEERING.md).
+The setting IDs, layouts and how they were found are in [docs/NVCPL-API.md](https://github.com/nbrideau/VsrTray/blob/main/docs/NVCPL-API.md) and [docs/REVERSE-ENGINEERING.md](https://github.com/nbrideau/VsrTray/blob/main/docs/REVERSE-ENGINEERING.md).

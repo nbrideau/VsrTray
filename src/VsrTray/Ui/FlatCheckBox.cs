@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Drawing.Drawing2D;
 
-namespace RtxVideoTray.Ui;
+namespace VsrTray.Ui;
 
 /// <summary>Checkbox with a dark box and green check, sized to its text.</summary>
 internal sealed class FlatCheckBox : Control

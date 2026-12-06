@@ -17,7 +17,7 @@
     <PackageTags>nvidia;rtx;vsr;rtx-hdr;video-super-resolution</PackageTags>
     <PackageLicenseExpression>BSD-3-Clause</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageProjectUrl>https://github.com/nbrideau/RtxVideoTray</PackageProjectUrl>
+    <PackageProjectUrl>https://github.com/nbrideau/VsrTray</PackageProjectUrl>
   </PropertyGroup>
 
   <ItemGroup>

@@ -8,9 +8,9 @@
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>false</SelfContained>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
-    <AssemblyName>RtxVideoTray</AssemblyName>
-    <RootNamespace>RtxVideoTray</RootNamespace>
-    <Product>RtxVideoTray</Product>
+    <AssemblyName>VsrTray</AssemblyName>
+    <RootNamespace>VsrTray</RootNamespace>
+    <Product>VSR Tray</Product>
     <Description>Tray app for NVIDIA RTX Video Super Resolution and RTX HDR (unofficial)</Description>
   </PropertyGroup>
 

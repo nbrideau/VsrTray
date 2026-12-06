@@ -5,16 +5,16 @@ using System.Runtime.InteropServices;
 using System.Text.Json;
 using Microsoft.Win32;
 
-namespace RtxVideoTray;
+namespace VsrTray;
 
 internal sealed class TrayApp : ApplicationContext
 {
     private const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    private const string RunValueName = "RtxVideoTray";
-    private const string StateKeyPath = @"Software\RtxVideoTray";
+    private const string RunValueName = "VsrTray";
+    private const string StateKeyPath = @"Software\VsrTray";
     private const string VsrQualityValueName = "VsrQuality";
-    private const string ReleasesUrl = "https://github.com/nbrideau/RtxVideoTray/releases";
-    private const string UpdateBalloonTitle = "RtxVideoTray update available";
+    private const string ReleasesUrl = "https://github.com/nbrideau/VsrTray/releases";
+    private const string UpdateBalloonTitle = "VSR Tray update available";
     private static readonly Color OnColor = Color.FromArgb(0x76, 0xB9, 0x00);
     private static readonly Color OffColor = Color.FromArgb(0x55, 0x55, 0x55);
     private static readonly Color ErrorColor = Color.FromArgb(0xB0, 0x30, 0x30);
@@ -176,7 +176,7 @@ internal sealed class TrayApp : ApplicationContext
             _ = AfterCompatProblemAsync(showDialog: report.Level == CompatLevel.Failed || !accepted);
     }
 
-    // A newer RtxVideoTray may support this NVIDIA version, so look now instead of waiting for the daily
+    // A newer VSR Tray may support this NVIDIA version, so look now instead of waiting for the daily
     // check, and mention it in the dialog. Respects "Check for updates automatically".
     private async Task AfterCompatProblemAsync(bool showDialog)
     {
@@ -198,37 +198,37 @@ internal sealed class TrayApp : ApplicationContext
         {
             using var owner = new Form { TopMost = true, ShowInTaskbar = false, StartPosition = FormStartPosition.CenterScreen };
             string updateNote = _update is { } update
-                ? $"\n\nRtxVideoTray {update.Tag} is available and may support this NVIDIA version. " +
+                ? $"\n\nVSR Tray {update.Tag} is available and may support this NVIDIA version. " +
                   "Choose \"Update available\" in the tray menu to download it."
                 : "";
             if (report.Level == CompatLevel.Failed)
             {
                 MessageBox.Show(owner,
-                    "RtxVideoTray checked the NVIDIA settings it uses and some of them no longer look the way it expects. " +
-                    "This usually means an NVIDIA driver or app update changed the undocumented API RtxVideoTray relies on.\n\n" +
+                    "VSR Tray checked the NVIDIA settings it uses and some of them no longer look the way it expects. " +
+                    "This usually means an NVIDIA driver or app update changed the undocumented API VSR Tray relies on.\n\n" +
                     CompatibilityCheck.Describe(report) + "\n\n" +
-                    "To protect your system, RtxVideoTray will not change any setting. It can still show the current state. " +
-                    "Use the NVIDIA app to change settings, and check for an RtxVideoTray update." + updateNote,
-                    "RtxVideoTray: compatibility check failed", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    "To protect your system, VSR Tray will not change any setting. It can still show the current state. " +
+                    "Use the NVIDIA app to change settings, and check for a VSR Tray update." + updateNote,
+                    "VSR Tray: compatibility check failed", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
             if (report.Level != CompatLevel.Untested)
             {
-                MessageBox.Show(owner, CompatibilityCheck.Describe(report), "RtxVideoTray: NVIDIA software",
+                MessageBox.Show(owner, CompatibilityCheck.Describe(report), "VSR Tray: NVIDIA software",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
             DialogResult answer = MessageBox.Show(owner,
-                "This version of the NVIDIA software has not been tested with RtxVideoTray.\n\n" +
-                "RtxVideoTray changes settings through undocumented NVIDIA functions. An update can change what those " +
-                "settings mean, and RtxVideoTray could then write wrong values to your display driver. The read-only " +
+                "This version of the NVIDIA software has not been tested with VSR Tray.\n\n" +
+                "VSR Tray changes settings through undocumented NVIDIA functions. An update can change what those " +
+                "settings mean, and VSR Tray could then write wrong values to your display driver. The read-only " +
                 "checks passed, but they can't prove that changing settings is safe.\n\n" +
                 CompatibilityCheck.Describe(report) + updateNote + "\n\n" +
-                "Allow RtxVideoTray to change settings on this version anyway? You use it at your own risk.\n\n" +
+                "Allow VSR Tray to change settings on this version anyway? You use it at your own risk.\n\n" +
                 "Yes: allow changes (you won't be asked again until the NVIDIA software changes).\n" +
-                "No: read-only. RtxVideoTray shows the state but changes nothing.",
-                "RtxVideoTray: untested NVIDIA version", MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
+                "No: read-only. VSR Tray shows the state but changes nothing.",
+                "VSR Tray: untested NVIDIA version", MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
                 MessageBoxDefaultButton.Button2);
             _writesAllowed = answer == DialogResult.Yes;
             Log.Info($"User {(_writesAllowed ? "allowed" : "did not allow")} changes on the untested NVIDIA version");
@@ -244,7 +244,7 @@ internal sealed class TrayApp : ApplicationContext
     private string? ReadOnlyNotice => _writesAllowed ? null : _compat?.Level switch
     {
         null => _error == null ? "Checking the NVIDIA software before allowing changes…" : null,
-        CompatLevel.Failed => "Changes are disabled: the NVIDIA settings don't look the way RtxVideoTray expects after an " +
+        CompatLevel.Failed => "Changes are disabled: the NVIDIA settings don't look the way VSR Tray expects after an " +
             "NVIDIA update. Right-click the tray icon for details.",
         _ => "Changes are disabled: this NVIDIA version is untested. Right-click the tray icon to review and allow changes.",
     };
@@ -267,7 +267,7 @@ internal sealed class TrayApp : ApplicationContext
                 try
                 {
                     NvCplApi api = _api ??= new NvCplApi(_dllPath, Log.Info);
-                    // Before the first change RtxVideoTray ever makes, keep the user's own settings for
+                    // Before the first change VSR Tray ever makes, keep the user's own settings for
                     // "Restore original settings". If that fails, nothing is written.
                     if (!SettingsBackup.Exists)
                         SettingsBackup.SaveIfMissing(api.Snapshot());
@@ -296,10 +296,10 @@ internal sealed class TrayApp : ApplicationContext
             return;
         using var owner = new Form { TopMost = true, ShowInTaskbar = false, StartPosition = FormStartPosition.CenterScreen };
         DialogResult answer = MessageBox.Show(owner,
-            $"Put these settings back, as they were before RtxVideoTray first changed anything ({savedAt})?\n\n" +
+            $"Put these settings back, as they were before VSR Tray first changed anything ({savedAt})?\n\n" +
             SettingsBackup.Describe(snapshot) + "\n\n" +
             "Peak brightness is limited to what the display supports now.",
-            "RtxVideoTray: restore original settings", MessageBoxButtons.YesNo, MessageBoxIcon.Question,
+            "VSR Tray: restore original settings", MessageBoxButtons.YesNo, MessageBoxIcon.Question,
             MessageBoxDefaultButton.Button2);
         if (answer != DialogResult.Yes)
             return;
@@ -373,7 +373,7 @@ internal sealed class TrayApp : ApplicationContext
         {
             UpdateCheck.SetNotified(update);
             _tray.ShowBalloonTip(10000, UpdateBalloonTitle,
-                $"RtxVideoTray {update.Tag} is available (you have {UpdateCheck.Current}). Click here to open the download page.",
+                $"VSR Tray {update.Tag} is available (you have {UpdateCheck.Current}). Click here to open the download page.",
                 ToolTipIcon.Info);
         }
     }
@@ -502,7 +502,7 @@ internal sealed class TrayApp : ApplicationContext
         _errorItem.Text = Truncate(_error ?? "", 80);
         _compatItem.Visible = _compat is { Level: CompatLevel.Untested or CompatLevel.Failed };
         _updateItem.Visible = _update != null;
-        _updateItem.Text = $"⬆ Update available: RtxVideoTray {_update?.Tag}…";
+        _updateItem.Text = $"⬆ Update available: VSR Tray {_update?.Tag}…";
         _compatItem.Text = _compat?.Level == CompatLevel.Failed ? "⚠ Changes disabled: compatibility check failed…"
             : _writesAllowed ? "⚠ Untested NVIDIA version: changes allowed…"
             : "⚠ Changes disabled: untested NVIDIA version…";

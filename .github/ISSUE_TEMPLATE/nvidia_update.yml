@@ -1,11 +1,11 @@
 name: Broken after an NVIDIA update
-description: RtxVideoTray went read-only or stopped working after the NVIDIA app or driver updated.
+description: VSR Tray went read-only or stopped working after the NVIDIA app or driver updated.
 labels: [nvidia-update]
 body:
   - type: markdown
     attributes:
       value: |
-        After an NVIDIA app update, RtxVideoTray stays read-only until the new build has been checked
+        After an NVIDIA app update, VSR Tray stays read-only until the new build has been checked
         (see "NVIDIA app updates" in the README). Check the open issues first: someone may have reported this build already.
   - type: textarea
     id: diagnostics

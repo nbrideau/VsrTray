@@ -1,11 +1,11 @@
 using System.Text;
 
-namespace RtxVideoTray;
+namespace VsrTray;
 
 /// <summary>
-/// Plain-text log in %LOCALAPPDATA%\RtxVideoTray. Every line is flushed to disk before the call returns, so
-/// the last line still shows what RtxVideoTray was doing if a native call inside NvCpl.dll kills the process.
-/// When the log passes <see cref="MaxBytes"/> it is renamed to RtxVideoTray.old.log and a new one is started.
+/// Plain-text log in %LOCALAPPDATA%\VSR Tray. Every line is flushed to disk before the call returns, so
+/// the last line still shows what VSR Tray was doing if a native call inside NvCpl.dll kills the process.
+/// When the log passes <see cref="MaxBytes"/> it is renamed to VsrTray.old.log and a new one is started.
 /// Logging never throws: a log that can't be written must not stop the app.
 /// </summary>
 internal static class Log
@@ -14,11 +14,11 @@ internal static class Log
     private static readonly object Gate = new();
 
     public static string Folder { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RtxVideoTray");
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VsrTray");
 
-    public static string FilePath { get; } = Path.Combine(Folder, "RtxVideoTray.log");
+    public static string FilePath { get; } = Path.Combine(Folder, "VsrTray.log");
 
-    private static string OldFilePath => Path.Combine(Folder, "RtxVideoTray.old.log");
+    private static string OldFilePath => Path.Combine(Folder, "VsrTray.old.log");
 
     public static void Info(string message) => Write("INFO ", message);
 

@@ -1,4 +1,4 @@
-"""Causal test: does any write RtxVideoTray makes stop VSR from engaging?
+"""Causal test: does any write VSR Tray makes stop VSR from engaging?
 
 CHANGES LIVE DISPLAY SETTINGS. Run only with the user's agreement, and only with --yes:
     python research/probes/write_test.py --yes
@@ -6,10 +6,10 @@ CHANGES LIVE DISPLAY SETTINGS. Run only with the user's agreement, and only with
 Before running:
   - Play a video of 720p or higher full screen in Edge (VSR needs 360p-1440p input) and leave it playing.
   - Close other GPU-heavy apps.
-  - RtxVideoTray must not be running (it would fight over the settings).
+  - VSR Tray must not be running (it would fight over the settings).
 
 What it does: turns VSR on (Auto) and waits until it engages (0x316 nonzero). Then it makes, one at a time,
-every write RtxVideoTray can make, with the same bytes NvCplApi.cs sends (see docs/NVCPL-API.md): VSR off and
+every write VSR Tray can make, with the same bytes NvCplApi.cs sends (see docs/NVCPL-API.md): VSR off and
 on, each quality 1-4, RTX HDR off/on, each HDR slider moved by one step, each status-indicator bit. After each
 write it checks the readback and waits for VSR to engage again. At the end, and on any error or Ctrl+C, it
 writes back the settings it started with. Each result is printed and saved to write_test_<time>.jsonl.
@@ -65,7 +65,7 @@ class Api:
         if rc != 0:
             raise RuntimeError(f"Execute rc={rc}")
 
-    # The writes RtxVideoTray makes, mirroring NvCplApi.cs.
+    # The writes VSR Tray makes, mirroring NvCplApi.cs.
     def set_vsr(self, value):
         self.write(VSR_VALUE, [value])
 

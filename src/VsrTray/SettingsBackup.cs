@@ -1,16 +1,16 @@
 using System.Text.Json;
 using Microsoft.Win32;
 
-namespace RtxVideoTray;
+namespace VsrTray;
 
 /// <summary>
-/// The settings as they were before RtxVideoTray first changed anything, kept in HKCU\Software\RtxVideoTray
+/// The settings as they were before VSR Tray first changed anything, kept in HKCU\Software\VSR Tray
 /// so "Restore settings" can put them back. Saved once, just before the first write, and never overwritten,
-/// so it always holds the user's own settings rather than ones RtxVideoTray set.
+/// so it always holds the user's own settings rather than ones VSR Tray set.
 /// </summary>
 internal static class SettingsBackup
 {
-    private const string KeyPath = @"Software\RtxVideoTray";
+    private const string KeyPath = @"Software\VsrTray";
     private const string ValueName = "OriginalSettings";
     private const string SavedAtName = "OriginalSettingsSavedAt";
 

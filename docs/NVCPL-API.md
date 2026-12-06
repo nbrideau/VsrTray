@@ -65,7 +65,7 @@ Names come from strings in `NvCpl.dll`. The mapping from name to ID is **inferre
 
 To toggle: read it, copy dwords 4–7 into a zeroed 48-byte buffer, set dword 1, write it, then Execute. That's what `NvCplApi.SetHdr` does, and it mirrors the app's own writes.
 
-To change the sliders, `NvCplApi.SetHdrLevels` builds the same buffer with dword 1 copied from the current value and new dwords 4–7. Peak brightness written this way is **observed** to work (2026-11-29): the user moved the slider in RtxVideoTray and the NVIDIA app showed the new value. Middle grey, contrast and saturation writes are untested, and none of these writes has been compared with a capture of the app.
+To change the sliders, `NvCplApi.SetHdrLevels` builds the same buffer with dword 1 copied from the current value and new dwords 4–7. Peak brightness written this way is **observed** to work (2026-11-29): the user moved the slider in VSR Tray and the NVIDIA app showed the new value. Middle grey, contrast and saturation writes are untested, and none of these writes has been compared with a capture of the app.
 
 **Slider limits (from the UI source):** these come from `www\main.*.js` (webpack module 75831) and `www\427.*.js` (`HdrDialogComponent`) in NVIDIA app 11.0.9.585. They are **observed** in the code, not in a runtime capture.
 
@@ -83,7 +83,7 @@ The max (dword 8) follows the peak luminance Windows reports for the display. **
 
 ### `0x330`: status indicators
 
-RtxVideoTray reads `0x330`, sets or clears only the one indicator bit, writes it back and calls Execute. Every other bit is left as it was.
+VSR Tray reads `0x330`, sets or clears only the one indicator bit, writes it back and calls Execute. Every other bit is left as it was.
 
 ## What the NVIDIA app sends on Apply
 
@@ -92,9 +92,9 @@ RtxVideoTray reads `0x330`, sets or clears only the one indicator bit, writes it
 | VSR | `Set 0x317`, `Set 0x32F`, `Set 0x330`, and about 2 s later `Execute` |
 | HDR | `Set 0x318`, `Set 0x330`, then `Execute` |
 
-HDR sliders: the NVIDIA app applies changes while the slider is dragged, not only on release (`watch_flags.py` saw `0x318[6]` pass through 36, 102, 110, 105, 101, 99, 100 during one drag, 2026-12-06; seen through the values, not a call capture). RtxVideoTray writes once, on release.
+HDR sliders: the NVIDIA app applies changes while the slider is dragged, not only on release (`watch_flags.py` saw `0x318[6]` pass through 36, 102, 110, 105, 101, 99, 100 during one drag, 2026-12-06; seen through the values, not a call capture). VSR Tray writes once, on release.
 
-RtxVideoTray sends only the value setting and Execute. A VSR toggle verified this way, and the user confirmed both toggles work.
+VSR Tray sends only the value setting and Execute. A VSR toggle verified this way, and the user confirmed both toggles work.
 
 ## UI-side names (for re-tracing)
 

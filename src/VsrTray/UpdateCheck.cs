@@ -4,20 +4,20 @@ using System.Reflection;
 using System.Text.Json;
 using Microsoft.Win32;
 
-namespace RtxVideoTray;
+namespace VsrTray;
 
 /// <summary>A published release newer than the running exe.</summary>
 internal sealed record UpdateInfo(Version Version, string Tag, string Url);
 
 /// <summary>
 /// Asks GitHub for the latest published release and compares it with the running version. Notifies only:
-/// nothing is downloaded or installed. GitHub sees the IP address and a User-Agent of "RtxVideoTray/&lt;version&gt;";
+/// nothing is downloaded or installed. GitHub sees the IP address and a User-Agent of "VsrTray/&lt;version&gt;";
 /// nothing else is sent. Drafts and prereleases are skipped (the <c>/releases/latest</c> endpoint ignores them).
 /// </summary>
 internal static class UpdateCheck
 {
-    private const string LatestUrl = "https://api.github.com/repos/nbrideau/RtxVideoTray/releases/latest";
-    private const string StateKeyPath = @"Software\RtxVideoTray";
+    private const string LatestUrl = "https://api.github.com/repos/nbrideau/VsrTray/releases/latest";
+    private const string StateKeyPath = @"Software\VsrTray";
     public static readonly TimeSpan Interval = TimeSpan.FromHours(24);
 
     /// <summary>The running version, as major.minor.build (the assembly version without the revision).</summary>
@@ -125,12 +125,12 @@ internal static class UpdateCheck
 
     // The URL is opened with the shell, so accept only this repository's pages on github.com.
     private static bool IsReleaseUrl(string url) =>
-        url.StartsWith("https://github.com/nbrideau/RtxVideoTray/", StringComparison.OrdinalIgnoreCase);
+        url.StartsWith("https://github.com/nbrideau/VsrTray/", StringComparison.OrdinalIgnoreCase);
 
     private static HttpClient CreateClient()
     {
         var client = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
-        client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("RtxVideoTray", Current.ToString()));
+        client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("VsrTray", Current.ToString()));
         client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
         client.DefaultRequestHeaders.Add("X-GitHub-Api-Version", "2022-11-28");
         return client;

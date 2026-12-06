@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Drawing.Drawing2D;
 
-namespace RtxVideoTray.Ui;
+namespace VsrTray.Ui;
 
 /// <summary>On/off pill switch in the style of the NVIDIA app.</summary>
 internal sealed class ToggleSwitch : Control
