@@ -4,6 +4,7 @@
 
 - The last VSR quality level is remembered across restarts (`VsrQuality` in `HKCU\Software\RtxVideoTray`), so turning VSR back on after a restart restores it instead of Auto. A quality chosen in the NVIDIA app counts too
 - Causal test passed (2026-12-06, 1080p in Firefox): no write RtxVideoTray makes stops VSR from engaging, checked by `write_test.py` (18 of 18) and by hand from the app
+- Debug builds take switches that fake failures, for testing the failure paths: `--fake-untested`, `--fake-selftest-fail`, `--nvcpl-dir <folder>`, `--throw-in-poll`. Release builds ignore them
 - `0x318` dword 2 observed as the HDR error code: 2 while Windows HDR is off, else 0 (test plan 8.1). Codes 1 (no HDR display) and 3 (Surround on) stay inferred
 - Hardware test plan in `docs/TEST-PLAN.md`; parts 0–5 done on 2026-12-06 (one display, driver 621.47, NVIDIA app 11.0.9.585). Every setting read and written so far matched the NVIDIA app
 - The status settings are now observed, not inferred: `0x316` is 0 when VSR isn't processing video, else the quality level in use (under Auto, the level Auto picked); `0x319` (and `0x318` dword 3) is 1 while RTX HDR processes video. The NVIDIA app's "Status: Active" lines up with both, and RtxVideoTray's active labels agreed with it in every test (Firefox, 1080p)

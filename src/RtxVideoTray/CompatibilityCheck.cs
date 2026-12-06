@@ -33,6 +33,8 @@ internal static class CompatibilityCheck
         NvidiaVersions current = NvidiaVersions.Collect(dllPath);
         NvidiaVersions? previous = LoadPrevious();
         IReadOnlyList<string> problems = api.SelfTest();
+        if (DebugSwitches.FakeSelfTestFail)
+            problems = [.. problems, "Faked by the debug switch --fake-selftest-fail."];
 
         var notes = new List<string>();
         if (previous != null && previous.Driver != current.Driver)
@@ -42,7 +44,7 @@ internal static class CompatibilityCheck
         else if (previous != null && previous.NvCplHash != current.NvCplHash)
             notes.Add("NvCpl.dll changed since the last run.");
 
-        bool dllTested = TestedBuilds.IsTestedNvCpl(current.NvCplHash);
+        bool dllTested = TestedBuilds.IsTestedNvCpl(current.NvCplHash) && !DebugSwitches.FakeUntested;
         bool driverTested = TestedBuilds.IsTestedDriver(current.Driver);
         if (!dllTested)
             notes.Add($"NVIDIA app {current.App ?? "(unknown version)"} has not been tested with RtxVideoTray " +

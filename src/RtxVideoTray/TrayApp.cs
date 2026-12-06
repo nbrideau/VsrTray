@@ -33,7 +33,7 @@ internal sealed class TrayApp : ApplicationContext
     // First tick 30 s after start (the network may not be up yet at login), then hourly; checks once a day.
     private readonly System.Windows.Forms.Timer _updateTimer = new() { Interval = 30_000 };
     private readonly SemaphoreSlim _apiGate = new(1, 1);
-    private readonly string _dllPath = NvCplApi.ResolvePath();
+    private readonly string _dllPath = DebugSwitches.NvCplDir is { } dir ? Path.Combine(dir, "NvCpl.dll") : NvCplApi.ResolvePath();
 
     private NvCplApi? _api;
     private VsrState? _vsr;
@@ -137,6 +137,8 @@ internal sealed class TrayApp : ApplicationContext
         if (report != null)
             OnCompatChecked(report);
         UpdateUi();
+        if (DebugSwitches.ThrowInPoll)
+            throw new InvalidOperationException("Faked by the debug switch --throw-in-poll.");
     }
 
     private (VsrState?, HdrState?, string?, CompatReport?) Query()

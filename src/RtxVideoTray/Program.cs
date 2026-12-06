@@ -21,6 +21,8 @@ internal static class Program
         };
 
         Log.Info($"RtxVideoTray {Diagnostics.AppVersion} starting (Windows {Environment.OSVersion.Version}, .NET {Environment.Version})");
+        if (DebugSwitches.Describe() is { } switches)
+            Log.Warn($"Debug switches on: {switches}");
         ApplicationConfiguration.Initialize();
         Application.Run(new TrayApp());
         Log.Info("RtxVideoTray exited");
