@@ -17,7 +17,7 @@ SETTINGS = [
     (0x318, 48, "HDR info      [0]=supported [1]=enabled [4]=peak [5]=mid gray [6]=contrast [7]=saturation [8]/[9]=peak max/min"),
     (0x319, 4,  "HDR status    1=processing video (observed)"),
     (0x32F, 4,  "GPU priority  0=low 1=medium 2=high"),
-    (0x330, 4,  "VSR/HDR flags (inferred)"),
+    (0x330, 4,  "VSR/HDR flags 0x100=VSR indicator 0x001=HDR indicator"),
 ]
 
 

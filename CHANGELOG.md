@@ -3,7 +3,8 @@
 ## Unreleased
 
 - The last VSR quality level is remembered across restarts (`VsrQuality` in `HKCU\Software\RtxVideoTray`), so turning VSR back on after a restart restores it instead of Auto. A quality chosen in the NVIDIA app counts too
-- Hardware test plan in `docs/TEST-PLAN.md`; parts 0–4 done on 2026-12-06 (one display, driver 621.47, NVIDIA app 11.0.9.585). Every setting read and written so far matched the NVIDIA app
+- Causal test passed (2026-12-06, 1080p in Firefox): no write RtxVideoTray makes stops VSR from engaging, checked by `write_test.py` (18 of 18) and by hand from the app
+- Hardware test plan in `docs/TEST-PLAN.md`; parts 0–5 done on 2026-12-06 (one display, driver 621.47, NVIDIA app 11.0.9.585). Every setting read and written so far matched the NVIDIA app
 - The status settings are now observed, not inferred: `0x316` is 0 when VSR isn't processing video, else the quality level in use (under Auto, the level Auto picked); `0x319` (and `0x318` dword 3) is 1 while RTX HDR processes video. The NVIDIA app's "Status: Active" lines up with both, and RtxVideoTray's active labels agreed with it in every test (Firefox, 1080p)
 - `0x32F` identified: the VSR panel's "GPU priority" (0 Low, 1 Medium, 2 High). RtxVideoTray doesn't read or write it
 - The NVIDIA calls are now a separate class library, `RtxVideo` (`src/RtxVideo`), so other programs can control VSR and RTX HDR without the tray app. It contains `NvCplApi`, `NvidiaVersions` (driver, NVIDIA app and `NvCpl.dll` versions) and `TestedBuilds`, with XML docs and a README; `dotnet pack src/RtxVideo` builds a NuGet package. The tray app moved to `src/RtxVideoTray` and references it. No change in behaviour

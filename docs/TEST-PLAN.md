@@ -115,15 +115,15 @@ Needs a ≥720p video full screen in **Firefox** (see the test video in the sess
 
 **Changes live settings** (restored at the end). Exit RtxVideoTray first, then with the ≥720p video still playing full screen:
 
-- [ ] **5.1 Scripted.** `python research\probes\write_test.py --yes`. Expected: after every write, readback matches and VSR engages again (`0x316` nonzero); starting values written back at the end. Keep the `write_test_<time>.jsonl` path here. Result:
-- [ ] **5.2 From the app.** Start RtxVideoTray and repeat a short version by hand: VSR off/on, one quality change, HDR off/on, one slider, both indicator boxes; check VSR still engages after each. Result:
-- [ ] **5.3 Record** the outcome in `TODO.md` section 1 and `CHANGELOG.md`. Result:
+- [x] **5.1 Scripted.** `python research\probes\write_test.py --yes`. Expected: after every write, readback matches and VSR engages again (`0x316` nonzero); starting values written back at the end. Keep the `write_test_<time>.jsonl` path here. Result: **pass** 2026-12-06 12:47, 1080p in Firefox: 18 of 18 steps passed, every readback matched, each indicator write changed only its own bit, HDR writes kept the sliders, and the starting settings were written back ("restored: yes"). Log: `research/captures/write_test_20261206_124741.jsonl` (local only: `.gitignore` excludes `write_test_*.jsonl`). Limit: after most writes the script read `0x316` straight away and found it still nonzero ("seconds": 0.0), so it shows VSR kept processing, not that it re-engaged; `0x316` still read 4 after quality 1–3 were written, because it lags the change by up to a second (4.3 showed it follows). The VSR-off step does show the drop to 0 and the re-engagement (0.5 s each).
+- [x] **5.2 From the app.** Start RtxVideoTray and repeat a short version by hand: VSR off/on, one quality change, HDR off/on, one slider, both indicator boxes; check VSR still engages after each. Result: **pass** 2026-12-06 12:49, 1080p in Firefox: VSR on/off/on from the flyout, quality 2, then off/on from the menu (came back at 2), RTX HDR on, peak brightness slider moved (728, 1000), both indicator bits off and on. `0x316` was nonzero (3, then 2, matching the quality) every time VSR was on, and dropped to 0 only when VSR was off. RTX HDR was left on at peak 1000 for part 6.
+- [x] **5.3 Record** the outcome in `TODO.md` section 1 and `CHANGELOG.md`. Result: **done**: `TODO.md` section 1 step f and `CHANGELOG.md` updated.
 
 ## Part 6. Restore original settings
 
-- [ ] **6.1 "No" changes nothing.** Change some settings, then "Restore original settings…" and answer No. probe unchanged. Result:
-- [ ] **6.2 "Yes" restores.** Same, answer Yes. probe and the NVIDIA app match the baseline from 0.2 (VSR value, `0x318` dwords 1 and 4–7, both `0x330` indicator bits). Result:
-- [ ] **6.3 Backup kept.** The backup is not overwritten by later writes (`OriginalSettingsSavedAt` unchanged). Result:
+- [x] **6.1 "No" changes nothing.** Change some settings, then "Restore original settings…" and answer No. probe unchanged. Result: **pass** 2026-12-06: starting from VSR 2, RTX HDR on at peak 1000; after "No" the watcher saw no change (12:50:15–12:51:12).
+- [x] **6.2 "Yes" restores.** Same, answer Yes. probe and the NVIDIA app match the baseline from 0.2 (VSR value, `0x318` dwords 1 and 4–7, both `0x330` indicator bits). Result: **pass**: at 12:51:12 `0x317` → 0 and `0x318` → `[1, 0, 0, 0, 800, 50, 100, 100, …]`, `0x330` stayed 257; probe matches the 0.2 baseline exactly (peak back to 800). The NVIDIA app agreed.
+- [x] **6.3 Backup kept.** The backup is not overwritten by later writes (`OriginalSettingsSavedAt` unchanged). Result: **pass**: `OriginalSettingsSavedAt` still 2026-12-06 10:32 after dozens of writes from the app.
 
 ## Part 7. App features
 
