@@ -11,6 +11,7 @@
     <AssemblyName>VsrTray</AssemblyName>
     <RootNamespace>VsrTray</RootNamespace>
     <Product>VSR Tray</Product>
+    <ApplicationIcon>VsrTray.ico</ApplicationIcon>
     <Description>Tray app for NVIDIA RTX Video Super Resolution and RTX HDR (unofficial)</Description>
   </PropertyGroup>
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Application icon for the exe: "VSR" in green on the settings window's dark grey, with rounded corners (drawn by `research/tools/AppIcon`). The tray icon is unchanged
+
 ## 0.3.1 beta (2026-12-12)
 
 - NVIDIA app 11.0.9.603 (`NvCpl.dll` `dbc1c18a…`) added to the tested builds, so it no longer shows the untested-version warning. Checked on hardware on 2026-12-12 (driver 32.0.16.2147): `probe.py` read every setting with the same layout, and VSR on and off, RTX HDR on and off and a peak brightness change all worked from VSR Tray
