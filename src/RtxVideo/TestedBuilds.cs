@@ -11,6 +11,7 @@ public static class TestedBuilds
     private static readonly Dictionary<string, string> Hashes = new(StringComparer.OrdinalIgnoreCase)
     {
         ["a7703de492d47d4e75d6f77e7350a860b927f35be719b5e78a94e4d50d236da1"] = "11.0.9.585",
+        ["dbc1c18ac844913d3be185356c235c912c14d050ef2e15eb5744d61d0563c74d"] = "11.0.9.603",
     };
 
     // Drivers on which probe.py read every setting correctly.

@@ -57,11 +57,11 @@ NVIDIA doesn't publish an API for these settings. VSR Tray calls the same intern
 - NVIDIA's display service running (it is by default with the driver)
 - Nothing else for the release `VsrTray.exe`: it is self-contained. Building from source needs the .NET 10 SDK.
 
-Developed against **NVIDIA app 11.0.9.585**.
+Developed against **NVIDIA app 11.0.9.585**; also tested on 11.0.9.603.
 
 ## Known limitations
 
-- **Tested on one PC:** RTX 4070 SUPER, driver 621.47, NVIDIA app 11.0.9.585, one 4K display. Laptops (Optimus), multi-GPU and multi-display systems are untested; VSR Tray only changes the global setting, not per-display ones.
+- **Tested on one PC:** RTX 4070 SUPER, driver 621.47, NVIDIA app 11.0.9.585 and 11.0.9.603, one 4K display. Laptops (Optimus), multi-GPU and multi-display systems are untested; VSR Tray only changes the global setting, not per-display ones.
 - **VSR only engages on lower-resolution video.** NVIDIA documents an input range of 360p to 1440p. In testing, a 144p video never engaged VSR, while 720p and 1080p did (Firefox and Edge, hardware acceleration on). When VSR is on but has nothing to process, VSR Tray shows it as on but not active, as the NVIDIA app does.
 - **RTX HDR needs Windows HDR turned on.**
 
@@ -127,6 +127,7 @@ NvCplApiClose(0)
 | --- | --- |
 | Icon is red; menu and settings window say `NvCpl.dll not found` | NVIDIA app not installed. VSR Tray finds it through the NVIDIA app's registry entry, then the default folder under Program Files |
 | Icon is red; `NvCplApiInit failed` | NVIDIA display service not running |
+| Icon turned red while the NVIDIA app was updating, and stays red | VSR Tray still has the old `NvCpl.dll` loaded. Restart VSR Tray (Exit from the menu, then start it again) |
 | Menu or settings window says `not supported` | The GPU or driver doesn't offer that feature (RTX HDR also needs Windows HDR on) |
 | Peak brightness max is lower than before, in this app and the NVIDIA app | The driver takes the max from the peak luminance Windows reports for the display. Windows can change that on its own, so run the Windows HDR Calibration app again |
 | Switches greyed out; menu shows "⚠ Changes disabled: untested NVIDIA version" | The NVIDIA app was updated to a build VSR Tray hasn't been tested on. Click that menu item to review the versions and allow changes at your own risk |

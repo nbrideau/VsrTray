@@ -10,7 +10,8 @@ Observed on **NVIDIA app 11.0.9.585** on 2026-11-29. Undocumented. Each fact is 
 | | |
 | --- | --- |
 | File | `C:\Program Files\NVIDIA Corporation\NVIDIA app\NvCpl\NvCpl.dll` (8.7 MB, 383 exports, x64) |
-| SHA-256 | `a7703de492d47d4e75d6f77e7350a860b927f35be719b5e78a94e4d50d236da1` |
+| SHA-256 | `a7703de492d47d4e75d6f77e7350a860b927f35be719b5e78a94e4d50d236da1` (11.0.9.585) |
+| | `dbc1c18ac844913d3be185356c235c912c14d050ef2e15eb5744d61d0563c74d` (11.0.9.603, 2026-12-12: same IDs and layouts, reads and writes checked on hardware) |
 | Not this one | `C:\Windows\System32\nvcpl.dll` (the driver's copy) lacks the `VIDEO_SUPER_RESOLUTION_*` settings |
 | Loaded by | `NVIDIA App.exe` / `NVIDIA Overlay.exe` through `CEF\plugins\Base\NvCplDisplayPlugin.dll` |
 

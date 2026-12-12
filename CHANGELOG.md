@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1 beta (2026-12-12)
+
+- NVIDIA app 11.0.9.603 (`NvCpl.dll` `dbc1c18a…`) added to the tested builds, so it no longer shows the untested-version warning. Checked on hardware on 2026-12-12 (driver 32.0.16.2147): `probe.py` read every setting with the same layout, and VSR on and off, RTX HDR on and off and a peak brightness change all worked from VSR Tray
+- README: troubleshooting line for a red icon during an NVIDIA app update (restart VSR Tray afterwards)
+
 ## 0.3.0 beta (2026-12-06)
 
 First public release.
