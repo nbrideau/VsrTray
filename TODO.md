@@ -12,12 +12,18 @@ Decided 2026-12-06: this is a small convenience app, so the hardware testing don
 - [x] Tag and push `v0.3.0`. Published 2026-12-06 as "VSR Tray v0.3.0 beta". The release workflow makes a draft; check the exe and hash, then publish it as a normal release, **not** a prerelease (the update check reads `/releases/latest`, which skips prereleases). Put "beta" in the title, not the tag: `v0.3.0-beta.1` parses as 0.3.0, so the final 0.3.0 would not show as an update.
 - [x] Smoke test (passed 2026-12-06): download the exe from the release, run it, and click "Check for updates" (should say it's up to date).
 
+## v0.3.1 (NVIDIA app 11.0.9.603)
+
+- [x] NVIDIA app updated to 11.0.9.603 on 2026-12-12 (`NvCpl.dll` `dbc1c18a…`, driver unchanged). `probe.py` passed and the user's toggle test passed, so the hash went into `TestedBuilds` (test plan 8.8 records the update itself).
+- [x] Tag and push `v0.3.1`; published 2026-12-12 as "VSR Tray v0.3.1 beta", a normal release. The downloaded exe's SHA-256 matched the attached `.sha256`.
+- [x] Smoke test (passed 2026-12-12): the release exe started on 11.0.9.603 with no untested warning, and "Check for updates" said it was up to date. From 0.3.0, "Check for updates" opened the v0.3.1 release page (test plan 7.6 and 7.7).
+
 ## After the beta (optional)
 
 Do these if beta feedback calls for them, not before.
 
 - Fix what beta users report; add their `NvCpl.dll` hashes to `TestedBuilds` once checked.
-- Remaining test plan items waiting on outside events: 2.12 (Frida), 7.6–7.9, 8.6 (driver update), 9.4 ([docs/TEST-PLAN.md](docs/TEST-PLAN.md)).
+- Remaining test plan items waiting on outside events: 2.12 (Frida), 7.8–7.9, 8.6 (driver update), 9.4 ([docs/TEST-PLAN.md](docs/TEST-PLAN.md)).
 - Input-resolution sweep (VSR 144p–2160p, RTX HDR limits, Chrome, Edge windowed, Media Player) to put measured limits in the README. The table format and setup are in git history (TODO.md before 2026-12-06).
 - `write_test.py`: wait for `0x316` to settle after a write.
 - Mark `0x315` dword 2 observed or corrected in `docs/NVCPL-API.md` (add it to `watch_flags.py`).

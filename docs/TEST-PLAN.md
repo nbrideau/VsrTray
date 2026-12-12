@@ -8,14 +8,14 @@ Work through the parts in order: each part sets up the next. Stop at the first r
 
 Paused 2026-12-06 after parts 8 and 9 (third session of the day). Settings left at the baseline: VSR off, RTX HDR off, peak brightness 800, middle grey 50, contrast 0, saturation 0, both status indicators on, GPU priority High. Automatic update check: turned off by an accidental click at 12:46:45 (just before part 5); a re-tick at the end of the session did not reach the app (no log line, registry still 0). Check it is ticked before 7.9. The backup (`OriginalSettings`, 2026-12-06 10:32) holds the baseline.
 
-Done: parts 0–6, 7.1–7.5, 8.1–8.5, 8.7, 8.8, 9.1–9.3 and 9.5 (n/a). Open: 2.12 (Frida, deferred), 7.6–7.9 (need a published release, going offline, or a day of running), 8.6 (next driver update) and 9.4 (deferred: multi-monitor).
+Done: parts 0–6, 7.1–7.7, 8.1–8.5, 8.7, 8.8, 9.1–9.3 and 9.5 (n/a). Open: 2.12 (Frida, deferred), 7.8–7.9 (need going offline, or a day of running), 8.6 (next driver update) and 9.4 (deferred: multi-monitor).
 
 To resume:
 
 1. Run probe and compare with the line above. If the TV's settings changed the peak brightness range (`0x318[8]`), note it.
 2. Build and start VSR Tray.
 3. Start `python -u research\probes\watch_flags.py` in the background: it logs every change to the settings, `0x318` included.
-4. Nothing left that can run now: 7.6–7.9 and 8.6 wait on outside events (a published release, going offline, a day of running, the next driver update), 9.4 on a second display, 2.12 on Frida. The Debug build's failure switches are in `src/VsrTray/DebugSwitches.cs` if part 8 needs a rerun.
+4. Nothing left that can run now: 7.8–7.9 and 8.6 wait on outside events (going offline, a day of running, the next driver update), 9.4 on a second display, 2.12 on Frida. The Debug build's failure switches are in `src/VsrTray/DebugSwitches.cs` if part 8 needs a rerun.
 
 ## How to record
 
@@ -133,8 +133,8 @@ Needs a ≥720p video full screen in **Firefox** (see the test video in the sess
 - [x] **7.3 Single instance.** Start the exe a second time: no second icon. Result: **pass**: a second start left one process and one icon.
 - [x] **7.4 Exit.** Exit quits, the icon goes away, the log shows no writes during exit, probe unchanged. Result: **pass** 2026-12-06 (an accidental Exit during part 3): `NvCplApiClose`, then "VSR Tray exited", no writes after the last click; probe unchanged.
 - [x] **7.5 Copy diagnostics.** Paste it here (or in a scratch file): every field filled in, the current setting values match probe, the log tail is present, and no user-profile path appears. Result: **pass** (12:54:42): every field filled in (version with commit, Windows, .NET, GPU, driver, NVIDIA app, `NvCpl.dll` path and hash, compatibility, backup, update-check state); the raw settings matched probe and the watcher (VSR at Auto then); the log tail was present; the log path is written as `%LOCALAPPDATA%`, and no user-profile path appears. Note: the version shows the last commit (`01922eb`) even though the build had uncommitted changes; consider marking a dirty build.
-- [ ] **7.6 Check for updates, no release.** Until the repository is public with a release, the API returns 404: record what the app shows. When a release exists: balloon "You have the latest version". Result: Seen 2026-12-06 12:55: the manual check reached GitHub (404, `LastUpdateCheck` updated to 16:55 UTC, `LatestReleaseTag` empty); the user reported it behaved as expected (the exact text shown was not recorded). Final check when a release exists.
-- [ ] **7.7 Check for updates, newer release.** Build with a lower `<Version>` (needs a published release): the release page opens. Result:
+- [x] **7.6 Check for updates, no release.** Until the repository is public with a release, the API returns 404: record what the app shows. When a release exists: balloon "You have the latest version". Result: Seen 2026-12-06 12:55: the manual check reached GitHub (404, `LastUpdateCheck` updated to 16:55 UTC, `LatestReleaseTag` empty); the user reported it behaved as expected (the exact text shown was not recorded). Final check when a release exists. **Pass** 2026-12-12: the v0.3.1 release exe, checking against the published v0.3.1, said it was up to date (user report, smoke test).
+- [x] **7.7 Check for updates, newer release.** Build with a lower `<Version>` (needs a published release): the release page opens. Result: **pass** 2026-12-12: no special build needed; with v0.3.1 published, the user ran "Check for updates" in the released 0.3.0 and it opened the v0.3.1 release page.
 - [ ] **7.8 Check for updates, offline.** Network off: balloon, then the Releases page opens. Result:
 - [ ] **7.9 Automatic check.** Note 2026-12-06: a check that finds no release (404) writes `LastUpdateCheck` but logs nothing, so "one request in the log" can't be seen that way; check `LastUpdateCheck` in the registry instead, or decide whether to log every check. About 30 s after start: at most one request in the log per day. A newer release shows one balloon (not again after a restart) and the "Update available" menu item; clicking the balloon opens the release page. Unticking "Check for updates automatically" stops requests. Offline: one warning in the log, not one per hour. Result:
 
